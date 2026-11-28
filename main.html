@@ -150,6 +150,13 @@
                             <div style="display: none; margin-top: 2%;">
                                 <label class="label" data-translate="appSizeFieldLabel" for="appViewMode" id="appSizeTextViewer"></label>
                                 <select id="appViewMode" style="margin-top:8px; width:100%; padding:8px; border-radius:8px;"></select>
+                                <div style="margin-top:16px;">
+                                    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+                                        <label class="label" data-translate="topPanelOffsetLabel" for="topPanelOffset">Позиция верхней панели</label>
+                                        <output id="topPanelOffsetValue" style="font-size:12px;font-weight:700;">0</output>
+                                    </div>
+                                    <input id="topPanelOffset" type="range" min="-200" max="200" step="1" value="0" style="width:100%;margin-top:8px;">
+                                </div>
                             </div>
 
                         </div>
