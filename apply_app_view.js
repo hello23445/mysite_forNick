@@ -23,8 +23,8 @@
       const targets = new Set();
       document.querySelectorAll('#mainTopBar, #settingsTopBar, #sideTopBar, [id*="TopBar"], [data-top-panel], .top-bar, .topbar, .topBar, #backToMain, #back-button, #back-btn, .back-btn, .backButton, .back').forEach(el => targets.add(el));
       document.querySelectorAll('button, a, [role="button"]').forEach(el => {
-        const label = (el.innerText || el.textContent || '').replace(/\\s+/g, ' ').trim().toLowerCase();
-        if (/вернуться в главное меню|return to main menu|меню инструментов|tools menu|назад|\\bback\\b/.test(label)) {
+        const label = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
+        if (/вернуться в главное меню|return to main menu|меню инструментов|tools menu|назад|\bback\b/.test(label)) {
           const header = el.closest('header, .top-bar, .topbar, .header, .navbar');
           targets.add(header || el);
         }
