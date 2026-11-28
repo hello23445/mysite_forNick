@@ -570,6 +570,7 @@
         document.getElementById('colorPalette').appendChild(customColorContainer);
 
         // ====================== MOCKUP BACKGROUND COLOR ======================
+        let selectedBackgroundColor = '#0b0f19';
         const backgroundPalette = document.getElementById('mockupBackgroundPalette');
         const backgroundColorPicker = document.createElement('input');
         backgroundColorPicker.type = 'color';
@@ -934,7 +935,7 @@
     let selectedDeviceName = null;
     let selectedPositionName = lang === 'ru' ? 'Ровно' : 'Straight';
     let selectedColor = '#1c1c1e';
-    let selectedBackgroundColor = '#0b0f19';
+
     const captureArea = document.getElementById('capture-area');
     const defaultPositionName = lang === 'ru' ? 'Ровно' : 'Straight';
     const defaultBackground = "url('https://images.unsplash.com/photo-1616348436168-de43ad0db179?q=80&w=1000')";
