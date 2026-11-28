@@ -137,17 +137,17 @@
             </div>
 
             <div class="glass p-5 rounded-2xl flex-shrink-0">
-                <h3 class="text-[10px] font-bold text-blue-400 mb-3 uppercase tracking-widest">2. Device Model</h3>
+                <h3 class="text-[10px] font-bold text-blue-400 mb-3 uppercase tracking-widest">3. Device Model</h3>
                 <div class="device-scroll grid grid-cols-1 gap-1" id="deviceList"></div>
             </div>
 
             <div class="glass p-5 rounded-2xl flex-shrink-0">
-                <h3 class="text-[10px] font-bold text-blue-400 mb-3 uppercase tracking-widest">3. Body Color</h3>
+                <h3 class="text-[10px] font-bold text-blue-400 mb-3 uppercase tracking-widest">4. Body Color</h3>
                 <div class="flex flex-wrap gap-2 items-center" id="colorPalette"></div>
             </div>
 
             <div class="glass p-5 rounded-2xl flex-shrink-0">
-                <h3 class="text-[10px] font-bold text-blue-400 mb-3 uppercase tracking-widest">4. Position in Space</h3>
+                <h3 class="text-[10px] font-bold text-blue-400 mb-3 uppercase tracking-widest">5. Position in Space</h3>
                 <div class="grid grid-cols-2 gap-2" id="positionList"></div>
             </div>
 
@@ -569,7 +569,7 @@
                             frame.style.transform = currentBaseTransform;
                         }
 
-                        positionControl.style.display = 'none';
+                        if (typeof positionControl !== 'undefined' && positionControl) positionControl.style.display = 'none';
                     } else {
                         resetScreenContent();
                         screenBg.style.backgroundSize = 'cover';
@@ -734,5 +734,761 @@
             tg.SettingsButton.hide();
         }
     </script>
+<script>
+(function () {
+    const lang = document.documentElement.lang === 'ru' ? 'ru' : 'en';
+    const t = lang === 'ru' ? {
+        library: '2. Загруженные материалы',
+        empty: 'Здесь появятся загруженные фото или видео',
+        count: 'Загружено',
+        upload: 'Перетащите фото/видео сюда или нажмите, чтобы выбрать',
+        share: 'ПОДЕЛИТЬСЯ',
+        sharePhoto: 'ПОДЕЛИТЬСЯ ТОЛЬКО ЭТОЙ ФОТОГРАФИЕЙ',
+        shareVideo: 'ПОДЕЛИТЬСЯ ТОЛЬКО ЭТИМ ВИДЕО',
+        shareAllPhotos: 'ПОДЕЛИТЬСЯ ВСЕМИ ФОТОГРАФИЯМИ',
+        shareAllVideos: 'ПОДЕЛИТЬСЯ ВСЕМИ ВИДЕО',
+        limit: 'Достигнут лимит загрузки: ',
+        onlyOneType: 'Нельзя смешивать фотографии и видео. Удалите текущие материалы, чтобы загрузить другой тип.',
+        mixedBatch: 'За один раз можно загрузить только фотографии или только видео.',
+        unsupported: 'Поддерживаются только фотографии и видео.',
+        duration: 'Длительность видео должна быть от 3 до 120 секунд.',
+        durationRead: 'Не удалось определить длительность видео.',
+        dbError: 'Не удалось сохранить файлы в хранилище браузера.',
+        noMedia: 'Сначала загрузите фотографию или видео.',
+        shareUnavailable: 'Функция «Поделиться» недоступна в этом браузере.',
+        shareManyUnsupported: 'Браузер не поддерживает отправку нескольких файлов одновременно.',
+        remove: 'Удалить',
+        selected: 'Выбрано',
+        shareTitle: 'Мой мокап',
+        shareError: 'Не удалось поделиться файлами.'
+    } : {
+        library: '2. Uploaded media',
+        empty: 'Your uploaded photos or videos will appear here',
+        count: 'Uploaded',
+        upload: 'Drop photos/videos here or click to choose',
+        share: 'SHARE',
+        sharePhoto: 'SHARE ONLY THIS PHOTO',
+        shareVideo: 'SHARE ONLY THIS VIDEO',
+        shareAllPhotos: 'SHARE ALL PHOTOS',
+        shareAllVideos: 'SHARE ALL VIDEOS',
+        limit: 'Upload limit reached: ',
+        onlyOneType: 'Photos and videos cannot be mixed. Remove the current media before uploading another type.',
+        mixedBatch: 'You can upload only photos or only videos at a time.',
+        unsupported: 'Only photos and videos are supported.',
+        duration: 'Video duration must be between 3 and 120 seconds.',
+        durationRead: 'Could not read the video duration.',
+        dbError: 'Could not save files to browser storage.',
+        noMedia: 'Upload a photo or video first.',
+        shareUnavailable: 'Sharing is not available in this browser.',
+        shareManyUnsupported: 'This browser cannot share multiple files at once.',
+        remove: 'Remove',
+        selected: 'Selected',
+        shareTitle: 'My Mockup',
+        shareError: 'Could not share the files.'
+    };
+
+    const contentUpload = document.getElementById('contentUpload');
+    const dropZone = document.getElementById('dropZone');
+    const dropZoneText = document.getElementById('dropZoneText');
+    const premiumMessage = document.getElementById('premiumMessage');
+    const sendBtn = document.getElementById('sendBtn');
+    const screenVideo = document.createElement('video');
+
+    if (!contentUpload || !dropZone || !sendBtn) return;
+
+    // Use IndexedDB so original media and each item's settings survive page navigation/reloads.
+    const DB_NAME = 'mockup-studio-media-v1';
+    const STORE_NAME = 'items';
+    let dbPromise = null;
+    let mediaItems = [];
+    let currentMediaId = null;
+    let selectedDeviceName = null;
+    let selectedPositionName = lang === 'ru' ? 'Ровно' : 'Straight';
+    let selectedColor = '#1c1c1e';
+    const defaultPositionName = lang === 'ru' ? 'Ровно' : 'Straight';
+    const defaultBackground = "url('https://images.unsplash.com/photo-1616348436168-de43ad0db179?q=80&w=1000')";
+
+    function openDB() {
+        if (!window.indexedDB) return Promise.reject(new Error('IndexedDB unavailable'));
+        if (!dbPromise) {
+            dbPromise = new Promise(function (resolve, reject) {
+                const request = indexedDB.open(DB_NAME, 1);
+                request.onupgradeneeded = function () {
+                    const db = request.result;
+                    if (!db.objectStoreNames.contains(STORE_NAME)) {
+                        db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+                    }
+                };
+                request.onsuccess = function () { resolve(request.result); };
+                request.onerror = function () { reject(request.error || new Error('IndexedDB error')); };
+            });
+        }
+        return dbPromise;
+    }
+
+    async function dbRequest(mode, method, value) {
+        const db = await openDB();
+        return new Promise(function (resolve, reject) {
+            const tx = db.transaction(STORE_NAME, mode);
+            const store = tx.objectStore(STORE_NAME);
+            const request = method === 'getAll' ? store.getAll() :
+                method === 'delete' ? store.delete(value) : store.put(value);
+            request.onsuccess = function () { resolve(request.result); };
+            request.onerror = function () { reject(request.error || new Error('IndexedDB request failed')); };
+            tx.onerror = function () { reject(tx.error || new Error('IndexedDB transaction failed')); };
+        });
+    }
+
+    function getLimit() {
+        return localStorage.getItem('premium') === 'yes' ? 20 : 10;
+    }
+
+    function recordForStorage(item) {
+        return {
+            id: item.id,
+            blob: item.blob,
+            name: item.name,
+            type: item.type,
+            size: item.size,
+            createdAt: item.createdAt,
+            settings: item.settings || null
+        };
+    }
+
+    function getCurrentSettings() {
+        return {
+            device: selectedDeviceName,
+            color: selectedColor || '#1c1c1e',
+            position: selectedPositionName || defaultPositionName
+        };
+    }
+
+    async function saveCurrentSettings() {
+        if (!currentMediaId) return;
+        const item = mediaItems.find(function (entry) { return entry.id === currentMediaId; });
+        if (!item) return;
+        item.settings = getCurrentSettings();
+        try {
+            await dbRequest('readwrite', 'put', recordForStorage(item));
+        } catch (error) {
+            console.error('Could not save mockup settings:', error);
+        }
+    }
+
+    function syncVideoLayout() {
+        if (!screenBg || !screenVideo) return;
+        const style = screenBg.style;
+        screenVideo.style.position = style.position || 'absolute';
+        screenVideo.style.left = style.left || '0';
+        screenVideo.style.top = style.top || '0';
+        screenVideo.style.width = style.width || '100%';
+        screenVideo.style.height = style.height || '100%';
+        screenVideo.style.transformOrigin = style.transformOrigin || 'center center';
+        screenVideo.style.transform = style.transform || 'none';
+        screenVideo.style.objectFit = 'cover';
+        screenVideo.style.zIndex = '1';
+    }
+
+    // Add a video layer inside the device screen. It follows the same orientation/layout as the image.
+    screenVideo.id = 'mockup-screen-video';
+    screenVideo.muted = true;
+    screenVideo.loop = true;
+    screenVideo.autoplay = true;
+    screenVideo.playsInline = true;
+    screenVideo.preload = 'metadata';
+    screenVideo.style.cssText = 'display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;';
+    screen.appendChild(screenVideo);
+    if (screenBg) screenBg.style.zIndex = '0';
+
+    const styleElement = document.createElement('style');
+    styleElement.textContent =
+        '.mockup-library-card{margin-top:0}' +
+        '.mockup-library-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}' +
+        '.mockup-library-nav{display:flex;gap:6px;flex-shrink:0}' +
+        '.mockup-library-nav button{width:28px;height:28px;border-radius:8px;background:#172337;border:1px solid #334155;color:#dbeafe}' +
+        '.mockup-library-strip{display:flex;gap:9px;overflow-x:auto;overflow-y:hidden;scroll-behavior:smooth;padding:3px 1px 8px;min-height:84px;scroll-snap-type:x proximity}' +
+        '.mockup-library-strip::-webkit-scrollbar{height:4px}' +
+        '.mockup-library-item{position:relative;flex:0 0 72px;width:72px;height:72px;scroll-snap-align:start}' +
+        '.mockup-library-select{display:block;width:72px;height:72px;padding:0;overflow:hidden;border:2px solid #334155;border-radius:12px;background:#0b1220;position:relative}' +
+        '.mockup-library-select.active{border-color:#3b82f6;box-shadow:0 0 0 2px rgba(59,130,246,.25)}' +
+        '.mockup-library-select img,.mockup-library-select video{width:100%;height:100%;object-fit:cover;display:block}' +
+        '.mockup-library-kind{position:absolute;left:4px;bottom:4px;background:rgba(2,6,23,.82);font-size:8px;padding:2px 4px;border-radius:5px;color:#fff}' +
+        '.mockup-library-remove{position:absolute;right:-5px;top:-5px;width:21px;height:21px;border-radius:50%;background:#7f1d1d;border:1px solid #fecaca;color:white;font-size:12px;line-height:18px;z-index:2}' +
+        '.mockup-library-empty{font-size:11px;color:#94a3b8;text-align:center;padding:18px 4px;width:100%}' +
+        '.mockup-library-count{font-size:9px;color:#94a3b8;white-space:nowrap}' +
+        '.mockup-share-all{width:100%;padding:12px 10px;margin-top:8px;border-radius:16px;background:#172337;border:1px solid rgba(96,165,250,.45);color:#bfdbfe;font-size:11px;font-weight:800;letter-spacing:.04em}' +
+        '.mockup-share-all:disabled{opacity:.5;cursor:not-allowed}' +
+        '@media(max-width:640px){.mockup-library-item,.mockup-library-select{width:66px;height:66px;flex-basis:66px}}';
+    document.head.appendChild(styleElement);
+
+    const libraryCard = document.createElement('section');
+    libraryCard.className = 'glass p-5 rounded-2xl flex-shrink-0 mockup-library-card';
+    libraryCard.innerHTML =
+        '<div class="mockup-library-head">' +
+            '<h3 class="text-[10px] font-bold text-blue-400 uppercase tracking-widest">' + t.library + '</h3>' +
+            '<span id="mockupLibraryCount" class="mockup-library-count"></span>' +
+            '<div class="mockup-library-nav">' +
+                '<button type="button" id="mockupMediaPrev" aria-label="Previous">‹</button>' +
+                '<button type="button" id="mockupMediaNext" aria-label="Next">›</button>' +
+            '</div>' +
+        '</div>' +
+        '<div id="mockupMediaStrip" class="mockup-library-strip"><div class="mockup-library-empty">' + t.empty + '</div></div>';
+    const uploadCard = dropZone.closest('.glass');
+    if (uploadCard) uploadCard.after(libraryCard);
+
+    const mediaStrip = libraryCard.querySelector('#mockupMediaStrip');
+    const mediaCount = libraryCard.querySelector('#mockupLibraryCount');
+    libraryCard.querySelector('#mockupMediaPrev').addEventListener('click', function () {
+        mediaStrip.scrollBy({ left: -180, behavior: 'smooth' });
+    });
+    libraryCard.querySelector('#mockupMediaNext').addEventListener('click', function () {
+        mediaStrip.scrollBy({ left: 180, behavior: 'smooth' });
+    });
+
+    const shareAllBtn = document.createElement('button');
+    shareAllBtn.type = 'button';
+    shareAllBtn.id = 'shareAllMockupsBtn';
+    shareAllBtn.className = 'mockup-share-all';
+    shareAllBtn.style.display = 'none';
+    sendBtn.after(shareAllBtn);
+
+    // Keep the existing model/color/position controls, but remember their current values per media item.
+    const deviceButtons = Array.from(document.querySelectorAll('#deviceList button'));
+    const firstUsableDevice = deviceButtons.find(function (button) { return !button.disabled; });
+    const initiallyActiveDevice = deviceButtons.find(function (button) { return button.classList.contains('active-btn') && !button.disabled; });
+    selectedDeviceName = (initiallyActiveDevice || firstUsableDevice) ? (initiallyActiveDevice || firstUsableDevice).textContent.trim() : null;
+
+    deviceButtons.forEach(function (button) {
+        if (button.disabled || typeof button.onclick !== 'function') return;
+        const original = button.onclick;
+        button.onclick = function (event) {
+            const result = original.call(this, event);
+            selectedDeviceName = this.textContent.trim();
+            selectedPositionName = defaultPositionName;
+            syncVideoLayout();
+            saveCurrentSettings();
+            return result;
+        };
+    });
+
+    const colorButtons = Array.from(document.querySelectorAll('#colorPalette button'));
+    colorButtons.forEach(function (button, index) {
+        if (colors[index]) button.dataset.mockupColor = colors[index].hex;
+        if (typeof button.onclick !== 'function') return;
+        const original = button.onclick;
+        button.onclick = function (event) {
+            const result = original.call(this, event);
+            selectedColor = this.dataset.mockupColor || selectedColor;
+            saveCurrentSettings();
+            return result;
+        };
+    });
+
+    Array.from(document.querySelectorAll('#positionList button')).forEach(function (button) {
+        if (button.disabled || typeof button.onclick !== 'function') return;
+        const original = button.onclick;
+        button.onclick = function (event) {
+            const result = original.call(this, event);
+            selectedPositionName = this.textContent.trim();
+            syncVideoLayout();
+            saveCurrentSettings();
+            return result;
+        };
+    });
+
+    if (customColorPicker) {
+        customColorPicker.addEventListener('input', function () {
+            if (isValidHex(customColorPicker.value)) {
+                selectedColor = customColorPicker.value.toLowerCase();
+                saveCurrentSettings();
+            }
+        });
+    }
+    if (hexInput) {
+        hexInput.addEventListener('input', function () {
+            let value = hexInput.value.trim();
+            if (value && value[0] !== '#') value = '#' + value;
+            if (isValidHex(value)) {
+                selectedColor = value.toLowerCase();
+                saveCurrentSettings();
+            }
+        });
+    }
+
+    function isValidHex(value) {
+        return /^#[0-9a-f]{6}$/i.test(String(value || ''));
+    }
+
+    function updateShareButtons() {
+        const count = mediaItems.length;
+        const kind = mediaItems.length ? mediaItems[0].type : null;
+        const current = mediaItems.find(function (item) { return item.id === currentMediaId; });
+        const multi = count > 1;
+        const sendLabel = multi ? (kind === 'video' ? t.shareVideo : t.sharePhoto) : t.share;
+        sendBtn.innerHTML =
+            '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>' +
+            '<span>' + sendLabel + '</span>';
+        shareAllBtn.style.display = multi ? 'block' : 'none';
+        shareAllBtn.textContent = kind === 'video' ? t.shareAllVideos : t.shareAllPhotos;
+        shareAllBtn.disabled = !multi;
+        if (current) {
+            sendBtn.title = current.name;
+            sendBtn.setAttribute('aria-label', sendLabel);
+        } else {
+            sendBtn.removeAttribute('title');
+        }
+    }
+
+    function renderLibrary() {
+        mediaStrip.innerHTML = '';
+        const limit = getLimit();
+        mediaCount.textContent = t.count + ': ' + mediaItems.length + '/' + limit;
+        if (!mediaItems.length) {
+            const empty = document.createElement('div');
+            empty.className = 'mockup-library-empty';
+            empty.textContent = t.empty;
+            mediaStrip.appendChild(empty);
+            updateShareButtons();
+            return;
+        }
+
+        mediaItems.forEach(function (item) {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'mockup-library-item';
+
+            const select = document.createElement('button');
+            select.type = 'button';
+            select.className = 'mockup-library-select' + (item.id === currentMediaId ? ' active' : '');
+            select.title = item.name;
+            select.setAttribute('aria-label', item.name);
+            select.addEventListener('click', function () { selectMedia(item.id); });
+
+            const preview = document.createElement(item.type === 'video' ? 'video' : 'img');
+            preview.src = item.url;
+            if (item.type === 'video') {
+                preview.muted = true;
+                preview.playsInline = true;
+                preview.preload = 'metadata';
+                preview.addEventListener('loadedmetadata', function () {
+                    try { preview.currentTime = Math.min(0.5, Math.max(0, preview.duration / 10)); } catch (e) {}
+                }, { once: true });
+                preview.addEventListener('seeked', function () { preview.pause(); }, { once: true });
+            } else {
+                preview.alt = item.name;
+            }
+            select.appendChild(preview);
+
+            if (item.type === 'video') {
+                const kind = document.createElement('span');
+                kind.className = 'mockup-library-kind';
+                kind.textContent = 'VIDEO';
+                select.appendChild(kind);
+            }
+
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.className = 'mockup-library-remove';
+            remove.textContent = '×';
+            remove.title = t.remove;
+            remove.setAttribute('aria-label', t.remove + ': ' + item.name);
+            remove.addEventListener('click', function (event) {
+                event.preventDefault();
+                event.stopPropagation();
+                removeMedia(item.id);
+            });
+
+            wrapper.appendChild(select);
+            wrapper.appendChild(remove);
+            mediaStrip.appendChild(wrapper);
+        });
+        updateShareButtons();
+    }
+
+    async function selectMedia(id, options) {
+        const opts = options || {};
+        const item = mediaItems.find(function (entry) { return entry.id === id; });
+        if (!item) return;
+        if (currentMediaId && currentMediaId !== id && !opts.skipSave) await saveCurrentSettings();
+
+        currentMediaId = id;
+        localStorage.setItem('mockup_active_media_id', id);
+
+        if (item.type === 'video') {
+            screenBg.style.visibility = 'hidden';
+            screenVideo.style.display = 'block';
+            screenVideo.src = item.url;
+            screenVideo.load();
+            syncVideoLayout();
+            screenVideo.play().catch(function () {});
+        } else {
+            screenVideo.pause();
+            screenVideo.removeAttribute('src');
+            screenVideo.load();
+            screenVideo.style.display = 'none';
+            screenBg.style.visibility = 'visible';
+            screenBg.style.backgroundImage = "url('" + item.url + "')";
+            syncVideoLayout();
+        }
+
+        const settings = item.settings || {
+            device: selectedDeviceName,
+            color: selectedColor,
+            position: defaultPositionName
+        };
+
+        const availableDevice = Array.from(document.querySelectorAll('#deviceList button')).find(function (button) {
+            return !button.disabled && button.textContent.trim() === settings.device;
+        });
+        if (availableDevice) availableDevice.click();
+
+        const color = isValidHex(settings.color) ? settings.color : '#1c1c1e';
+        selectedColor = color.toLowerCase();
+        frame.style.borderColor = color;
+        if (customColorPicker) customColorPicker.value = color;
+        if (hexInput) hexInput.value = color;
+        colorButtons.forEach(function (button) {
+            button.classList.remove('ring-2', 'ring-blue-500');
+            if (button.dataset.mockupColor && button.dataset.mockupColor.toLowerCase() === color.toLowerCase()) {
+                button.classList.add('ring-2', 'ring-blue-500');
+            }
+        });
+
+        const availablePosition = Array.from(document.querySelectorAll('#positionList button')).find(function (button) {
+            return !button.disabled && button.textContent.trim() === settings.position;
+        });
+        if (availablePosition) {
+            availablePosition.click();
+        } else {
+            const defaultPosition = Array.from(document.querySelectorAll('#positionList button')).find(function (button) {
+                return !button.disabled && button.textContent.trim() === defaultPositionName;
+            });
+            if (defaultPosition) defaultPosition.click();
+        }
+
+        selectedDeviceName = availableDevice ? availableDevice.textContent.trim() : selectedDeviceName;
+        selectedPositionName = availablePosition ? availablePosition.textContent.trim() : defaultPositionName;
+        syncVideoLayout();
+        renderLibrary();
+        await saveCurrentSettings();
+    }
+
+    async function removeMedia(id) {
+        const item = mediaItems.find(function (entry) { return entry.id === id; });
+        if (!item) return;
+        if (currentMediaId === id) await saveCurrentSettings();
+        mediaItems = mediaItems.filter(function (entry) { return entry.id !== id; });
+        try {
+            await dbRequest('readwrite', 'delete', id);
+        } catch (error) {
+            console.error(error);
+        }
+        URL.revokeObjectURL(item.url);
+        if (currentMediaId === id) {
+            currentMediaId = null;
+            localStorage.removeItem('mockup_active_media_id');
+            screenVideo.pause();
+            screenVideo.removeAttribute('src');
+            screenVideo.load();
+            screenVideo.style.display = 'none';
+            screenBg.style.visibility = 'visible';
+            screenBg.style.backgroundImage = defaultBackground;
+            const next = mediaItems[0];
+            if (next) await selectMedia(next.id, { skipSave: true });
+        }
+        renderLibrary();
+    }
+
+    function getKind(file) {
+        if (file.type && file.type.startsWith('image/')) return 'image';
+        if (file.type && file.type.startsWith('video/')) return 'video';
+        const name = String(file.name || '').toLowerCase();
+        if (/\.(png|jpe?g|gif|webp|heic|heif|avif|bmp)$/i.test(name)) return 'image';
+        if (/\.(mp4|mov|m4v|webm|mkv|3gp)$/i.test(name)) return 'video';
+        return null;
+    }
+
+    function readVideoDuration(file) {
+        return new Promise(function (resolve, reject) {
+            const url = URL.createObjectURL(file);
+            const video = document.createElement('video');
+            video.preload = 'metadata';
+            video.onloadedmetadata = function () {
+                const duration = video.duration;
+                URL.revokeObjectURL(url);
+                resolve(duration);
+            };
+            video.onerror = function () {
+                URL.revokeObjectURL(url);
+                reject(new Error('Video metadata unavailable'));
+            };
+            video.src = url;
+        });
+    }
+
+    async function processFiles(fileList) {
+        const files = Array.from(fileList || []);
+        if (!files.length) return;
+        const kinds = files.map(getKind);
+        if (kinds.some(function (kind) { return !kind; })) {
+            window.showMessage(t.unsupported);
+            return;
+        }
+        if (new Set(kinds).size > 1) {
+            window.showMessage(t.mixedBatch);
+            return;
+        }
+        const incomingKind = kinds[0];
+        const existingKind = mediaItems.length ? mediaItems[0].type : null;
+        if (existingKind && existingKind !== incomingKind) {
+            window.showMessage(t.onlyOneType);
+            return;
+        }
+
+        let added = 0;
+        for (const file of files) {
+            const currentLimit = getLimit();
+            if (mediaItems.length >= currentLimit) {
+                window.showMessage(t.limit + currentLimit + (lang === 'ru' ? ' файлов.' : ' files.'));
+                break;
+            }
+
+            if (incomingKind === 'video') {
+                try {
+                    const duration = await readVideoDuration(file);
+                    if (!Number.isFinite(duration) || duration < 3 || duration > 120) {
+                        window.showMessage(t.duration);
+                        continue;
+                    }
+                } catch (error) {
+                    window.showMessage(t.durationRead);
+                    continue;
+                }
+            }
+
+            const id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() :
+                ('media-' + Date.now() + '-' + Math.random().toString(36).slice(2));
+            const item = {
+                id: id,
+                blob: file,
+                name: file.name || (incomingKind === 'video' ? 'video' : 'photo'),
+                type: incomingKind,
+                size: file.size || 0,
+                createdAt: Date.now(),
+                settings: getCurrentSettings(),
+                url: URL.createObjectURL(file)
+            };
+
+            try {
+                await dbRequest('readwrite', 'put', recordForStorage(item));
+                mediaItems.push(item);
+                added++;
+            } catch (error) {
+                URL.revokeObjectURL(item.url);
+                console.error('IndexedDB save failed:', error);
+                window.showMessage(t.dbError);
+                break;
+            }
+        }
+
+        renderLibrary();
+        if (added && !currentMediaId) {
+            const last = mediaItems[mediaItems.length - 1];
+            if (last) await selectMedia(last.id, { skipSave: true });
+        } else if (added) {
+            await saveCurrentSettings();
+        }
+    }
+
+    contentUpload.accept = 'image/*,video/*';
+    contentUpload.multiple = true;
+    dropZoneText.textContent = t.upload;
+    if (premiumMessage) premiumMessage.style.display = 'none';
+
+    // Capture phase prevents the old single-image handler from processing the first file separately.
+    contentUpload.addEventListener('change', function (event) {
+        event.stopImmediatePropagation();
+        const files = Array.from(contentUpload.files || []);
+        processFiles(files);
+        contentUpload.value = '';
+    }, true);
+
+    window.handleDrop = function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+        dropZone.classList.remove('drag-over');
+        processFiles(event.dataTransfer ? event.dataTransfer.files : []);
+    };
+
+    async function captureMockupBlob() {
+        const capture = document.getElementById('capture-area');
+        const frameRect = frame.getBoundingClientRect();
+        const original = {
+            width: capture.style.width || '',
+            height: capture.style.height || '',
+            padding: capture.style.padding || '',
+            display: capture.style.display || '',
+            alignItems: capture.style.alignItems || '',
+            justifyContent: capture.style.justifyContent || '',
+            overflow: capture.style.overflow || ''
+        };
+        try {
+            screenVideo.style.display = 'none';
+            capture.style.display = 'flex';
+            capture.style.alignItems = 'center';
+            capture.style.justifyContent = 'center';
+            capture.style.overflow = 'visible';
+            const tiltPadding = (frame.style.transform.includes('rotateX(') || frame.style.transform.includes('rotateY(')) ? 160 : 80;
+            capture.style.width = (Math.ceil(frameRect.width) + tiltPadding) + 'px';
+            capture.style.height = (Math.ceil(frameRect.height) + tiltPadding) + 'px';
+            capture.style.padding = '40px';
+            const canvas = await html2canvas(capture, {
+                backgroundColor: '#0b0f19',
+                scale: 2,
+                useCORS: true
+            });
+            return await new Promise(function (resolve, reject) {
+                canvas.toBlob(function (blob) {
+                    if (blob) resolve(blob);
+                    else reject(new Error('Could not create PNG'));
+                }, 'image/png');
+            });
+        } finally {
+            capture.style.width = original.width;
+            capture.style.height = original.height;
+            capture.style.padding = original.padding;
+            capture.style.display = original.display;
+            capture.style.alignItems = original.alignItems;
+            capture.style.justifyContent = original.justifyContent;
+            capture.style.overflow = original.overflow;
+            if (currentMediaId && mediaItems.some(function (item) { return item.id === currentMediaId && item.type === 'video'; })) {
+                screenVideo.style.display = 'block';
+            }
+        }
+    }
+
+    async function performShare(items, shareAll) {
+        if (!items.length) {
+            window.showMessage(t.noMedia);
+            return;
+        }
+        const button = shareAll ? shareAllBtn : sendBtn;
+        const originalHTML = button.innerHTML;
+        button.disabled = true;
+        button.style.opacity = '0.55';
+        button.innerHTML = '⏳ ' + (lang === 'ru' ? 'Подготовка...' : 'Preparing...');
+
+        const originalId = currentMediaId;
+        try {
+            const files = [];
+            if (items[0].type === 'video') {
+                items.forEach(function (item, index) {
+                    const extension = item.name && item.name.includes('.') ? item.name.split('.').pop() : 'mp4';
+                    const filename = item.name || ('video-' + (index + 1) + '.' + extension);
+                    files.push(new File([item.blob], filename, { type: item.blob.type || 'video/mp4' }));
+                });
+            } else {
+                for (let index = 0; index < items.length; index++) {
+                    const item = items[index];
+                    if (currentMediaId !== item.id) await selectMedia(item.id);
+                    const blob = await captureMockupBlob();
+                    files.push(new File([blob], 'mockup-' + (index + 1) + '.png', { type: 'image/png' }));
+                }
+            }
+
+            if (originalId && currentMediaId !== originalId) {
+                await selectMedia(originalId);
+            }
+
+            if (!navigator.share) {
+                window.showMessage(t.shareUnavailable);
+                return;
+            }
+            if (navigator.canShare && !navigator.canShare({ files: files })) {
+                window.showMessage(files.length > 1 ? t.shareManyUnsupported : t.shareUnavailable);
+                return;
+            }
+            await navigator.share({
+                files: files,
+                title: t.shareTitle,
+                text: items[0].type === 'video' ? (lang === 'ru' ? 'Мои видео' : 'My videos') : t.shareTitle
+            });
+        } catch (error) {
+            if (!error || error.name !== 'AbortError') {
+                console.error('Mockup share failed:', error);
+                window.showMessage(t.shareError);
+            }
+        } finally {
+            if (originalId && currentMediaId !== originalId) {
+                try { await selectMedia(originalId); } catch (error) { console.error(error); }
+            }
+            button.disabled = false;
+            button.style.opacity = '';
+            button.innerHTML = originalHTML;
+            updateShareButtons();
+        }
+    }
+
+    window.sendMockup = async function () {
+        const current = mediaItems.find(function (item) { return item.id === currentMediaId; });
+        if (current && current.type === 'video') {
+            return performShare([current], false);
+        }
+        if (current) return performShare([current], false);
+        try {
+            const blob = await captureMockupBlob();
+            const file = new File([blob], 'mockup.png', { type: 'image/png' });
+            if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
+                await navigator.share({ files: [file], title: t.shareTitle });
+            } else {
+                window.showMessage(t.shareUnavailable);
+            }
+        } catch (error) {
+            if (!error || error.name !== 'AbortError') window.showMessage(t.shareError);
+        }
+    };
+
+    shareAllBtn.addEventListener('click', function () {
+        const sameTypeItems = mediaItems.filter(function (item) {
+            return mediaItems.length && item.type === mediaItems[0].type;
+        });
+        performShare(sameTypeItems, true);
+    });
+
+    shareAllBtn.addEventListener('click', function () {
+        const sharedCount = Number(localStorage.getItem('shared_mockups') || 0) + 1;
+        localStorage.setItem('shared_mockups', String(sharedCount));
+    });
+
+    async function loadLibrary() {
+        try {
+            const records = await dbRequest('readonly', 'getAll');
+            mediaItems = (records || []).sort(function (a, b) { return (a.createdAt || 0) - (b.createdAt || 0); })
+                .map(function (record) {
+                    return {
+                        id: record.id,
+                        blob: record.blob,
+                        name: record.name,
+                        type: record.type,
+                        size: record.size,
+                        createdAt: record.createdAt,
+                        settings: record.settings || null,
+                        url: URL.createObjectURL(record.blob)
+                    };
+                });
+            renderLibrary();
+            const savedId = localStorage.getItem('mockup_active_media_id');
+            const selected = mediaItems.find(function (item) { return item.id === savedId; }) || mediaItems[0];
+            if (selected) await selectMedia(selected.id, { skipSave: true });
+        } catch (error) {
+            console.error('Could not load mockup media library:', error);
+            window.showMessage(t.dbError);
+        }
+    }
+
+    // Update the visible label for multiple/single sharing and restore previously uploaded content.
+    updateShareButtons();
+    loadLibrary();
+})();
+</script>
 </body>
 </html>
