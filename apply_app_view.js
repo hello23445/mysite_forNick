@@ -17,6 +17,24 @@
       }catch(e){}
     }
 
+    // Apply the user's top-panel offset on every page that loads this helper.
+    function applyTopPanelOffset() {
+      const value = Math.max(-200, Math.min(200, Number(localStorage.getItem('topPanelOffset') || 0)));
+      const targets = new Set();
+      document.querySelectorAll('#mainTopBar, #settingsTopBar, #sideTopBar, [data-top-panel], #backToMain, #back-button, #back-btn, .back-btn, .backButton, .back').forEach(el => targets.add(el));
+      document.querySelectorAll('button, a, [role="button"]').forEach(el => {
+        const label = (el.innerText || el.textContent || '').replace(/\\s+/g, ' ').trim().toLowerCase();
+        if (/вернуться в главное меню|return to main menu|назад|\\bback\\b/.test(label)) {
+          const header = el.closest('header, .top-bar, .topbar, .header, .navbar');
+          targets.add(header || el);
+        }
+      });
+      targets.forEach(el => {
+        if (!el || el.closest('#__bw_alert_modal, #__bw_confirm_modal')) return;
+        el.style.marginTop = value + 'px';
+      });
+    }
+
     function applyFullscreenMargin() {
         const rawMode = (localStorage.getItem('appViewMode') || '').toString().trim().toLowerCase();
         const isFullscreen = ['fullscreen', 'full', 'полноэкранный'].includes(rawMode);
@@ -34,9 +52,11 @@
     }
 
     applyFullscreenMargin();
+    applyTopPanelOffset();
 
     window.addEventListener('storage', (event) => {
         if (event.key === 'appViewMode') applyFullscreenMargin();
+        if (event.key === 'topPanelOffset') applyTopPanelOffset();
     });
 
     // Bad-words enforcement (both RU and EN) for pages that load this helper
@@ -118,7 +138,7 @@
     }
 
     if (document.readyState === 'loading'){
-      document.addEventListener('DOMContentLoaded', function(){ applyMode(); attachBadWordHandlers(); });
+      document.addEventListener('DOMContentLoaded', function(){ applyMode(); applyTopPanelOffset(); attachBadWordHandlers(); });
     } else { applyMode(); attachBadWordHandlers(); }
   } catch(e) {}
 })();
