@@ -560,7 +560,7 @@ document.addEventListener('DOMContentLoaded', () => {
         .map(id => document.getElementById(id))
         .filter(Boolean);
     function applyTopPanelOffsetToMain(value) {
-        topPanelElements.forEach(element => { element.style.marginTop = value + 'px'; });
+        topPanelElements.forEach(element => { element.style.transform = value ? 'translateY(' + value + 'px)' : ''; element.style.willChange = value ? 'transform' : ''; });
     }
     if (topPanelOffset) {
         const saved = Number(localStorage.getItem('topPanelOffset') || 0);
