@@ -1379,7 +1379,8 @@
             justifyContent: capture.style.justifyContent || '',
             overflow: capture.style.overflow || '',
             bgVisibility: screenBg.style.visibility || '',
-            videoDisplay: screenVideo.style.display || ''
+            videoDisplay: screenVideo.style.display || '',
+            videoLoop: screenVideo.loop
         };
         let recorder = null;
         let stream = null;
@@ -1437,11 +1438,14 @@
         try {
             screenVideo.pause();
             if (screenVideo.readyState < 2) await waitFor(screenVideo, 'loadeddata', 15000);
-            try {
-                screenVideo.currentTime = 0;
-                await waitFor(screenVideo, 'seeked', 5000);
-            } catch (seekError) {
-                // Continue from the current frame if seeking is not supported.
+            if (screenVideo.currentTime > 0.1) {
+                try {
+                    const seeked = waitFor(screenVideo, 'seeked', 5000);
+                    screenVideo.currentTime = 0;
+                    await seeked;
+                } catch (seekError) {
+                    // Continue from the current frame if seeking is not supported.
+                }
             }
 
             capture.style.display = 'flex';
@@ -1511,9 +1515,9 @@
             const mimeType = mimeCandidates.find(function (type) {
                 return MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(type);
             }) || '';
-            recorder = mimeType ? new MediaRecorder(videoCanvas.captureStream(24), { mimeType: mimeType }) :
-                new MediaRecorder(videoCanvas.captureStream(24));
-            stream = videoCanvas.captureStream ? null : null;
+            stream = videoCanvas.captureStream(24);
+            recorder = mimeType ? new MediaRecorder(stream, { mimeType: mimeType }) :
+                new MediaRecorder(stream);
             const chunks = [];
             recorder.ondataavailable = function (event) {
                 if (event.data && event.data.size) chunks.push(event.data);
@@ -1534,6 +1538,7 @@
             screenBg.style.visibility = 'hidden';
             screenVideo.style.display = 'block';
             screenVideo.muted = true;
+            screenVideo.loop = false;
             await screenVideo.play();
 
             let stopped = false;
@@ -1584,6 +1589,7 @@
             }
             screenBg.style.visibility = original.bgVisibility;
             screenVideo.style.display = original.videoDisplay;
+            screenVideo.loop = original.videoLoop;
             if (currentMediaId && mediaItems.some(function (entry) { return entry.id === currentMediaId && entry.type === 'video'; })) {
                 screenVideo.play().catch(function () {});
             }
