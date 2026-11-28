@@ -147,8 +147,13 @@
             </div>
 
             <div class="glass p-5 rounded-2xl flex-shrink-0">
-                <h3 class="text-[10px] font-bold text-blue-400 mb-3 uppercase tracking-widest">5. Position in Space</h3>
+                <h3 class="text-[10px] font-bold text-blue-400 mb-3 uppercase tracking-widest">6. Position in Space</h3>
                 <div class="grid grid-cols-2 gap-2" id="positionList"></div>
+            <div class="glass p-5 rounded-2xl flex-shrink-0">
+                <h3 class="text-[10px] font-bold text-blue-400 mb-3 uppercase tracking-widest">5. Background Color</h3>
+                <div class="flex flex-wrap gap-2 items-center" id="mockupBackgroundPalette"></div>
+            </div>
+
             </div>
 
             <button onclick="sendMockup()" id="sendBtn" class="w-full py-4 bg-blue-600 hover:bg-blue-500 rounded-2xl font-bold text-white shadow-xl shadow-blue-900/30 transition-all transform active:scale-95 flex items-center justify-center gap-3 flex-shrink-0">
@@ -564,6 +569,59 @@
 
         document.getElementById('colorPalette').appendChild(customColorContainer);
 
+        // ====================== MOCKUP BACKGROUND COLOR ======================
+        const backgroundPalette = document.getElementById('mockupBackgroundPalette');
+        const backgroundColorPicker = document.createElement('input');
+        backgroundColorPicker.type = 'color';
+        backgroundColorPicker.id = 'mockupBackgroundColorPicker';
+        backgroundColorPicker.className = 'w-7 h-7 rounded-md border-2 border-slate-700';
+        backgroundColorPicker.style.padding = '2px';
+        backgroundColorPicker.value = '#0b0f19';
+        const backgroundHexInput = document.createElement('input');
+        backgroundHexInput.type = 'text';
+        backgroundHexInput.id = 'mockupBackgroundHex';
+        backgroundHexInput.placeholder = 'HEX';
+        backgroundHexInput.maxLength = 7;
+        backgroundHexInput.value = '#0b0f19';
+        backgroundHexInput.className = 'w-16 text-[9px] bg-slate-900/30 border border-slate-800 rounded-lg px-2 py-1 outline-none text-white placeholder-slate-500 uppercase font-mono';
+
+        function applyBackgroundColor(value, persist) {
+            if (!/^#[0-9a-f]{6}$/i.test(String(value || ''))) return;
+            selectedBackgroundColor = value.toLowerCase();
+            if (captureArea) captureArea.style.backgroundColor = selectedBackgroundColor;
+            backgroundColorPicker.value = selectedBackgroundColor;
+            backgroundHexInput.value = selectedBackgroundColor;
+            backgroundPalette.querySelectorAll('button').forEach(function (button) {
+                const active = button.dataset.backgroundColor === selectedBackgroundColor;
+                button.classList.toggle('ring-2', active);
+                button.classList.toggle('ring-blue-500', active);
+            });
+            if (persist) saveCurrentSettings();
+        }
+        colors.forEach(function (color) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'w-7 h-7 rounded-full border-2 border-slate-700 hover:scale-110 transition-transform';
+            button.style.backgroundColor = color.hex;
+            button.title = color.nameRu || color.name;
+            button.dataset.backgroundColor = color.hex.toLowerCase();
+            button.addEventListener('click', function () { applyBackgroundColor(color.hex, true); });
+            backgroundPalette.appendChild(button);
+        });
+        const backgroundCustomControls = document.createElement('div');
+        backgroundCustomControls.className = 'flex items-center gap-2';
+        backgroundCustomControls.appendChild(backgroundColorPicker);
+        backgroundCustomControls.appendChild(backgroundHexInput);
+        backgroundPalette.appendChild(backgroundCustomControls);
+        backgroundColorPicker.addEventListener('input', function () { applyBackgroundColor(backgroundColorPicker.value, true); });
+        backgroundHexInput.addEventListener('input', function () {
+            let value = backgroundHexInput.value.trim();
+            if (value && value[0] !== '#') value = '#' + value;
+            if (/^#[0-9a-f]{6}$/i.test(value)) applyBackgroundColor(value, true);
+        });
+        applyBackgroundColor('#0b0f19', false);
+
+
         customColorPicker.addEventListener('change', function(e) {
             if (!isPremium) return;
             const color = e.target.value.toUpperCase();
@@ -877,6 +935,8 @@
     let selectedDeviceName = null;
     let selectedPositionName = lang === 'ru' ? 'Ровно' : 'Straight';
     let selectedColor = '#1c1c1e';
+    let selectedBackgroundColor = '#0b0f19';
+    const captureArea = document.getElementById('capture-area');
     const defaultPositionName = lang === 'ru' ? 'Ровно' : 'Straight';
     const defaultBackground = "url('https://images.unsplash.com/photo-1616348436168-de43ad0db179?q=80&w=1000')";
 
@@ -931,6 +991,7 @@
         return {
             device: selectedDeviceName,
             color: selectedColor || '#1c1c1e',
+            backgroundColor: selectedBackgroundColor || '#0b0f19',
             position: selectedPositionName || defaultPositionName
         };
     }
@@ -1205,6 +1266,7 @@
         const settings = item.settings || {
             device: selectedDeviceName,
             color: selectedColor,
+            backgroundColor: selectedBackgroundColor,
             position: defaultPositionName
         };
 
@@ -1213,6 +1275,7 @@
         });
         if (availableDevice) availableDevice.click();
 
+        applyBackgroundColor(isValidHex(settings.backgroundColor) ? settings.backgroundColor : '#0b0f19', false);
         const color = isValidHex(settings.color) ? settings.color : '#1c1c1e';
         selectedColor = color.toLowerCase();
         frame.style.borderColor = color;
