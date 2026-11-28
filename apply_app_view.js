@@ -17,22 +17,44 @@
       }catch(e){}
     }
 
-    // Apply the user's top-panel offset on every page that loads this helper.
+    // Apply the saved offset visually without changing document flow or scroll height.
     function applyTopPanelOffset() {
       const value = Math.max(-200, Math.min(200, Number(localStorage.getItem('topPanelOffset') || 0)));
       const targets = new Set();
-      document.querySelectorAll('#mainTopBar, #settingsTopBar, #sideTopBar, [id*="TopBar"], [data-top-panel], .top-bar, .topbar, .topBar, #backToMain, #back-button, #backButton, #back-btn, .back-btn, .back').forEach(el => targets.add(el));
+      document.querySelectorAll('#mainTopBar, #settingsTopBar, #sideTopBar, [id*="TopBar"], [data-top-panel], .top-bar, .topbar, .topBar, header.navbar').forEach(el => targets.add(el));
       document.querySelectorAll('button, a, [role="button"]').forEach(el => {
-        const label = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
-        if (/вернуться в главное меню|return to main menu|меню инструментов|tools menu|назад|\bback\b/.test(label)) {
+        const label = (el.innerText || el.textContent || '').replace(/\\s+/g, ' ').trim().toLowerCase();
+        if (/вернуться в главное меню|return to main menu|меню инструментов|tools menu/.test(label)) {
           const header = el.closest('header, .top-bar, .topbar, .header, .navbar');
           targets.add(header || el);
         }
       });
       targets.forEach(el => {
         if (!el || el.closest('#__bw_alert_modal, #__bw_confirm_modal')) return;
-        el.style.marginTop = value + 'px';
+        el.style.transform = value ? 'translateY(' + value + 'px)' : '';
+        el.style.willChange = value ? 'transform' : '';
       });
+    }
+
+    // Restore Telegram's native BackButton on content pages.
+    function setupTelegramBackButton() {
+      try {
+        const tg = window.Telegram && window.Telegram.WebApp;
+        if (!tg || !tg.BackButton) return;
+        const page = (location.pathname.split('/').pop() || '').toLowerCase();
+        if (page === 'main.html' || page === 'index.html' || page === '') {
+          tg.BackButton.hide();
+          return;
+        }
+        tg.BackButton.show();
+        if (!document.documentElement.hasAttribute('data-page-back-handler') && !window.__siteGlobalBackHandlerAttached) {
+          window.__siteGlobalBackHandlerAttached = true;
+          tg.BackButton.onClick(() => {
+            if (window.history.length > 1) window.history.back();
+            else window.location.href = 'main.html';
+          });
+        }
+      } catch (e) {}
     }
 
     function applyFullscreenMargin() {
@@ -53,6 +75,7 @@
 
     applyFullscreenMargin();
     applyTopPanelOffset();
+    setupTelegramBackButton();
     if (document.body && window.MutationObserver) {
       const topPanelObserver = new MutationObserver(() => applyTopPanelOffset());
       topPanelObserver.observe(document.body, { childList: true, subtree: true });
@@ -142,7 +165,7 @@
     }
 
     if (document.readyState === 'loading'){
-      document.addEventListener('DOMContentLoaded', function(){ applyMode(); applyTopPanelOffset(); attachBadWordHandlers(); });
+      document.addEventListener('DOMContentLoaded', function(){ applyMode(); applyTopPanelOffset(); setupTelegramBackButton(); attachBadWordHandlers(); });
     } else { applyMode(); attachBadWordHandlers(); }
   } catch(e) {}
 })();
