@@ -1601,16 +1601,62 @@
         }
     }
 
+    // Web Share on iOS must be invoked directly from a fresh user gesture.
+    // Rendering a video takes several seconds, so prepare first and share on the next tap.
+    let pendingMockupShare = null;
+
     async function performShare(items, shareAll) {
         if (!items.length) {
             window.showMessage(t.noMedia);
             return;
         }
+
         const button = shareAll ? shareAllBtn : sendBtn;
+        const key = items.map(function (item) { return item.id; }).join('|') + (shareAll ? '|all' : '|single');
+
+        // This branch runs synchronously from the second tap, before any await.
+        if (pendingMockupShare && pendingMockupShare.key === key) {
+            const prepared = pendingMockupShare;
+            pendingMockupShare = null;
+            const originalHTML = button.innerHTML;
+            button.disabled = true;
+            button.style.opacity = '0.55';
+            button.innerHTML = '⏳ ' + (lang === 'ru' ? 'Отправка...' : 'Sharing...');
+            try {
+                if (!navigator.share) {
+                    window.showMessage(t.shareUnavailable);
+                    return;
+                }
+                if (navigator.canShare && !navigator.canShare({ files: prepared.files })) {
+                    window.showMessage(prepared.files.length > 1 ? t.shareManyUnsupported : t.shareUnavailable);
+                    return;
+                }
+                const sharePromise = navigator.share({
+                    files: prepared.files,
+                    title: t.shareTitle,
+                    text: items[0].type === 'video' ? (lang === 'ru' ? 'Мои видео' : 'My videos') : t.shareTitle
+                });
+                await sharePromise;
+            } catch (error) {
+                if (!error || error.name !== 'AbortError') {
+                    console.error('Mockup share failed:', error);
+                    const detail = error && (error.message || error.name) ? ': ' + (error.message || error.name) : '';
+                    window.showMessage(t.shareError + detail);
+                }
+            } finally {
+                button.disabled = false;
+                button.style.opacity = '';
+                updateShareButtons();
+            }
+            return;
+        }
+
+        // A different selection invalidates the previously prepared output.
+        pendingMockupShare = null;
         const originalHTML = button.innerHTML;
         button.disabled = true;
         button.style.opacity = '0.55';
-        button.innerHTML = '⏳ ' + (lang === 'ru' ? 'Подготовка...' : 'Preparing...');
+        button.innerHTML = '⏳ ' + "Preparing mockup...";
 
         const originalId = currentMediaId;
         try {
@@ -1634,7 +1680,6 @@
             if (originalId && currentMediaId !== originalId) {
                 await selectMedia(originalId);
             }
-
             if (!navigator.share) {
                 window.showMessage(t.shareUnavailable);
                 return;
@@ -1643,24 +1688,21 @@
                 window.showMessage(files.length > 1 ? t.shareManyUnsupported : t.shareUnavailable);
                 return;
             }
-            await navigator.share({
-                files: files,
-                title: t.shareTitle,
-                text: items[0].type === 'video' ? (lang === 'ru' ? 'Мои видео' : 'My videos') : t.shareTitle
-            });
+
+            pendingMockupShare = { key: key, files: files };
+            button.innerHTML = originalHTML;
+            window.showMessage(items[0].type === 'video' ? "Video is ready. Tap again to share." : "Images are ready. Tap again to share.");
         } catch (error) {
-            if (!error || error.name !== 'AbortError') {
-                console.error('Mockup share failed:', error);
-                const detail = error && (error.message || error.name) ? ': ' + (error.message || error.name) : '';
-                window.showMessage(t.shareError + detail);
-            }
+            console.error('Mockup preparation failed:', error);
+            const detail = error && (error.message || error.name) ? ': ' + (error.message || error.name) : '';
+            window.showMessage(t.shareError + detail);
         } finally {
             if (originalId && currentMediaId !== originalId) {
                 try { await selectMedia(originalId); } catch (error) { console.error(error); }
             }
             button.disabled = false;
             button.style.opacity = '';
-            button.innerHTML = originalHTML;
+            if (!pendingMockupShare || pendingMockupShare.key !== key) button.innerHTML = originalHTML;
             updateShareButtons();
         }
     }
