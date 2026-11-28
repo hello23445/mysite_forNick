@@ -1366,6 +1366,230 @@
         }
     }
 
+    // Render the playing source video into a recording of the complete phone mockup.
+    async function captureMockupVideo(item) {
+        const capture = document.getElementById('capture-area');
+        const frameRect = frame.getBoundingClientRect();
+        const original = {
+            width: capture.style.width || '',
+            height: capture.style.height || '',
+            padding: capture.style.padding || '',
+            display: capture.style.display || '',
+            alignItems: capture.style.alignItems || '',
+            justifyContent: capture.style.justifyContent || '',
+            overflow: capture.style.overflow || '',
+            bgVisibility: screenBg.style.visibility || '',
+            videoDisplay: screenVideo.style.display || ''
+        };
+        let recorder = null;
+        let stream = null;
+        let videoCanvas = null;
+
+        function waitFor(target, eventName, timeoutMs) {
+            return new Promise(function (resolve, reject) {
+                if (eventName === 'loadeddata' && target.readyState >= 2) return resolve();
+                const timer = setTimeout(function () {
+                    cleanup();
+                    reject(new Error('Timed out waiting for ' + eventName));
+                }, timeoutMs || 10000);
+                function cleanup() {
+                    clearTimeout(timer);
+                    target.removeEventListener(eventName, done);
+                    target.removeEventListener('error', failed);
+                }
+                function done() { cleanup(); resolve(); }
+                function failed() { cleanup(); reject(new Error('Media event failed: ' + eventName)); }
+                target.addEventListener(eventName, done, { once: true });
+                target.addEventListener('error', failed, { once: true });
+            });
+        }
+
+        function drawRoundedVideo(ctx, video, x, y, width, height, radius) {
+            const r = Math.max(0, Math.min(radius, width / 2, height / 2));
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.lineTo(x + width - r, y);
+            ctx.quadraticCurveTo(x + width, y, x + width, y + r);
+            ctx.lineTo(x + width, y + height - r);
+            ctx.quadraticCurveTo(x + width, y + height, x + width - r, y + height);
+            ctx.lineTo(x + r, y + height);
+            ctx.quadraticCurveTo(x, y + height, x, y + height - r);
+            ctx.lineTo(x, y + r);
+            ctx.quadraticCurveTo(x, y, x + r, y);
+            ctx.closePath();
+            ctx.clip();
+
+            const sourceRatio = video.videoWidth / video.videoHeight;
+            const targetRatio = width / height;
+            let sx = 0, sy = 0, sw = video.videoWidth, sh = video.videoHeight;
+            if (sourceRatio > targetRatio) {
+                sw = video.videoHeight * targetRatio;
+                sx = (video.videoWidth - sw) / 2;
+            } else {
+                sh = video.videoWidth / targetRatio;
+                sy = (video.videoHeight - sh) / 2;
+            }
+            ctx.drawImage(video, sx, sy, sw, sh, x, y, width, height);
+            ctx.restore();
+        }
+
+        try {
+            screenVideo.pause();
+            if (screenVideo.readyState < 2) await waitFor(screenVideo, 'loadeddata', 15000);
+            try {
+                screenVideo.currentTime = 0;
+                await waitFor(screenVideo, 'seeked', 5000);
+            } catch (seekError) {
+                // Continue from the current frame if seeking is not supported.
+            }
+
+            capture.style.display = 'flex';
+            capture.style.alignItems = 'center';
+            capture.style.justifyContent = 'center';
+            capture.style.overflow = 'visible';
+            const tiltPadding = (frame.style.transform.includes('rotateX(') || frame.style.transform.includes('rotateY(')) ? 160 : 80;
+            capture.style.width = (Math.ceil(frameRect.width) + tiltPadding) + 'px';
+            capture.style.height = (Math.ceil(frameRect.height) + tiltPadding) + 'px';
+            capture.style.padding = '40px';
+
+            screenVideo.style.display = 'none';
+            screenBg.style.visibility = 'hidden';
+            const baseCanvas = await html2canvas(capture, {
+                backgroundColor: '#0b0f19',
+                scale: 2,
+                useCORS: true
+            });
+
+            const captureRect = capture.getBoundingClientRect();
+            const screenRect = screen.getBoundingClientRect();
+            const scaleX = baseCanvas.width / captureRect.width;
+            const scaleY = baseCanvas.height / captureRect.height;
+            const videoX = (screenRect.left - captureRect.left) * scaleX;
+            const videoY = (screenRect.top - captureRect.top) * scaleY;
+            const videoW = screenRect.width * scaleX;
+            const videoH = screenRect.height * scaleY;
+            const screenRadius = parseFloat(getComputedStyle(screen).borderTopLeftRadius) || 0;
+            const videoRadius = screenRadius * Math.min(scaleX, scaleY);
+
+            // Capture the phone's notch and glass reflection separately so they remain above the video.
+            const overlays = [];
+            const overlayElements = [notch, frame.querySelector('.z-30')].filter(function (element) {
+                return element && getComputedStyle(element).display !== 'none' && getComputedStyle(element).visibility !== 'hidden';
+            });
+            for (const element of overlayElements) {
+                const overlayCanvas = await html2canvas(element, {
+                    backgroundColor: null,
+                    scale: 2,
+                    useCORS: true
+                });
+                const rect = element.getBoundingClientRect();
+                overlays.push({
+                    canvas: overlayCanvas,
+                    x: (rect.left - captureRect.left) * scaleX,
+                    y: (rect.top - captureRect.top) * scaleY,
+                    width: rect.width * scaleX,
+                    height: rect.height * scaleY
+                });
+            }
+
+            videoCanvas = document.createElement('canvas');
+            videoCanvas.width = baseCanvas.width;
+            videoCanvas.height = baseCanvas.height;
+            const ctx = videoCanvas.getContext('2d');
+            if (!ctx || !videoCanvas.captureStream || !window.MediaRecorder) {
+                throw new Error('Video recording is not supported in this browser');
+            }
+
+            const mimeCandidates = [
+                'video/mp4;codecs=avc1.42E01E',
+                'video/mp4',
+                'video/webm;codecs=vp9',
+                'video/webm;codecs=vp8',
+                'video/webm'
+            ];
+            const mimeType = mimeCandidates.find(function (type) {
+                return MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(type);
+            }) || '';
+            recorder = mimeType ? new MediaRecorder(videoCanvas.captureStream(24), { mimeType: mimeType }) :
+                new MediaRecorder(videoCanvas.captureStream(24));
+            stream = videoCanvas.captureStream ? null : null;
+            const chunks = [];
+            recorder.ondataavailable = function (event) {
+                if (event.data && event.data.size) chunks.push(event.data);
+            };
+
+            const recorded = new Promise(function (resolve, reject) {
+                recorder.onerror = function (event) { reject(event.error || new Error('Recording failed')); };
+                recorder.onstop = function () {
+                    const type = recorder.mimeType || mimeType || 'video/webm';
+                    resolve(new Blob(chunks, { type: type }));
+                };
+            });
+
+            const duration = Math.min(120, Math.max(3, Number(screenVideo.duration) || 3));
+            const extension = (recorder.mimeType || mimeType).indexOf('mp4') >= 0 ? 'mp4' : 'webm';
+            const videoFileName = (item.name || 'mockup-video').replace(/\.[^.]+$/, '') + '-mockup.' + extension;
+            recorder.start(250);
+            screenBg.style.visibility = 'hidden';
+            screenVideo.style.display = 'block';
+            screenVideo.muted = true;
+            await screenVideo.play();
+
+            let stopped = false;
+            const startTime = performance.now();
+            await new Promise(function (resolve, reject) {
+                function drawFrame() {
+                    if (stopped) return;
+                    try {
+                        ctx.clearRect(0, 0, videoCanvas.width, videoCanvas.height);
+                        ctx.drawImage(baseCanvas, 0, 0);
+                        drawRoundedVideo(ctx, screenVideo, videoX, videoY, videoW, videoH, videoRadius);
+                        overlays.forEach(function (overlay) {
+                            ctx.drawImage(overlay.canvas, overlay.x, overlay.y, overlay.width, overlay.height);
+                        });
+
+                        if (screenVideo.ended || screenVideo.currentTime >= duration || (performance.now() - startTime) >= duration * 1000 + 1500) {
+                            stopped = true;
+                            resolve();
+                            return;
+                        }
+                        requestAnimationFrame(drawFrame);
+                    } catch (error) {
+                        stopped = true;
+                        reject(error);
+                    }
+                }
+                requestAnimationFrame(drawFrame);
+            });
+
+            screenVideo.pause();
+            if (recorder.state !== 'inactive') recorder.stop();
+            const blob = await recorded;
+            if (!blob || !blob.size) throw new Error('Empty mockup video');
+            return new File([blob], videoFileName, { type: blob.type || 'video/webm' });
+        } finally {
+            if (recorder && recorder.state !== 'inactive') {
+                try { recorder.stop(); } catch (error) {}
+            }
+            if (stream) stream.getTracks().forEach(function (track) { track.stop(); });
+            if (capture) {
+                capture.style.width = original.width;
+                capture.style.height = original.height;
+                capture.style.padding = original.padding;
+                capture.style.display = original.display;
+                capture.style.alignItems = original.alignItems;
+                capture.style.justifyContent = original.justifyContent;
+                capture.style.overflow = original.overflow;
+            }
+            screenBg.style.visibility = original.bgVisibility;
+            screenVideo.style.display = original.videoDisplay;
+            if (currentMediaId && mediaItems.some(function (entry) { return entry.id === currentMediaId && entry.type === 'video'; })) {
+                screenVideo.play().catch(function () {});
+            }
+        }
+    }
+
     async function performShare(items, shareAll) {
         if (!items.length) {
             window.showMessage(t.noMedia);
@@ -1381,11 +1605,12 @@
         try {
             const files = [];
             if (items[0].type === 'video') {
-                items.forEach(function (item, index) {
-                    const extension = item.name && item.name.includes('.') ? item.name.split('.').pop() : 'mp4';
-                    const filename = item.name || ('video-' + (index + 1) + '.' + extension);
-                    files.push(new File([item.blob], filename, { type: item.blob.type || 'video/mp4' }));
-                });
+                for (let index = 0; index < items.length; index++) {
+                    const item = items[index];
+                    if (currentMediaId !== item.id) await selectMedia(item.id);
+                    const mockupVideo = await captureMockupVideo(item);
+                    files.push(mockupVideo);
+                }
             } else {
                 for (let index = 0; index < items.length; index++) {
                     const item = items[index];
