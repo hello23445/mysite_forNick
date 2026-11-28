@@ -53,6 +53,10 @@
 
     applyFullscreenMargin();
     applyTopPanelOffset();
+    if (document.body && window.MutationObserver) {
+      const topPanelObserver = new MutationObserver(() => applyTopPanelOffset());
+      topPanelObserver.observe(document.body, { childList: true, subtree: true });
+    }
 
     window.addEventListener('storage', (event) => {
         if (event.key === 'appViewMode') applyFullscreenMargin();
