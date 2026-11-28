@@ -556,16 +556,21 @@ function createButton({ text, icon, onClick, href, newTab=false, disabled=false,
 document.addEventListener('DOMContentLoaded', () => {
     const topPanelOffset = document.getElementById('topPanelOffset');
     const topPanelOffsetValue = document.getElementById('topPanelOffsetValue');
-    const mainTopBar = document.getElementById('mainTopBar');
-    if (topPanelOffset && mainTopBar) {
+    const topPanelElements = ['mainTopBar', 'settingsTopBar', 'sideTopBar']
+        .map(id => document.getElementById(id))
+        .filter(Boolean);
+    function applyTopPanelOffsetToMain(value) {
+        topPanelElements.forEach(element => { element.style.marginTop = value + 'px'; });
+    }
+    if (topPanelOffset) {
         const saved = Number(localStorage.getItem('topPanelOffset') || 0);
         const initial = Number.isFinite(saved) ? Math.max(-200, Math.min(200, saved)) : 0;
         topPanelOffset.value = String(initial);
         if (topPanelOffsetValue) topPanelOffsetValue.textContent = String(initial);
-        mainTopBar.style.marginTop = initial + 'px';
+        applyTopPanelOffsetToMain(initial);
         topPanelOffset.addEventListener('input', () => {
             const value = Math.max(-200, Math.min(200, Number(topPanelOffset.value) || 0));
-            mainTopBar.style.marginTop = value + 'px';
+            applyTopPanelOffsetToMain(value);
             if (topPanelOffsetValue) topPanelOffsetValue.textContent = String(value);
             localStorage.setItem('topPanelOffset', String(value));
         });
