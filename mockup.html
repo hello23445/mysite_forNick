@@ -1436,9 +1436,14 @@
         }
 
         try {
-            screenVideo.pause();
+            // Start playback immediately while the user's Share tap is still active.
+            // iOS Safari may reject play() when it is first called after async canvas rendering.
+            screenVideo.muted = true;
+            screenVideo.loop = false;
+            const initialPlay = screenVideo.paused ? screenVideo.play() : Promise.resolve();
             if (screenVideo.readyState < 2) await waitFor(screenVideo, 'loadeddata', 15000);
-            if (screenVideo.currentTime > 0.1) {
+            await initialPlay;
+            if (screenVideo.currentTime > 0.1 && screenVideo.currentTime < screenVideo.duration - 0.25) {
                 try {
                     const seeked = waitFor(screenVideo, 'seeked', 5000);
                     screenVideo.currentTime = 0;
@@ -1539,7 +1544,7 @@
             screenVideo.style.display = 'block';
             screenVideo.muted = true;
             screenVideo.loop = false;
-            await screenVideo.play();
+            // Playback was started before asynchronous rendering above; do not call play() again here.
 
             let stopped = false;
             const startTime = performance.now();
@@ -1646,7 +1651,8 @@
         } catch (error) {
             if (!error || error.name !== 'AbortError') {
                 console.error('Mockup share failed:', error);
-                window.showMessage(t.shareError);
+                const detail = error && (error.message || error.name) ? ': ' + (error.message || error.name) : '';
+                window.showMessage(t.shareError + detail);
             }
         } finally {
             if (originalId && currentMediaId !== originalId) {
