@@ -456,6 +456,7 @@ let translations = {
         backgroundSubTitle: "Фон приложения",
         animationsSubTitle: "Анимации",
         appSizeLabel: "Размер приложения",
+        topPanelOffsetLabel: "Позиция верхней панели",
         appSizeNotSupportedOnIphone: "Не поддерживается на iPhone, но скоро получит поддержку",
         database: 'Моя база данных'
     },
@@ -508,6 +509,7 @@ let translations = {
         appView_fullscreen: "Fullscreen",
         appSizeFieldLabel: "Application Size:",
         appSizeLabel: "Application Size",
+        topPanelOffsetLabel: "Top panel position",
         appSizeNotSupportedOnIphone: "Not supported on iPhone, but coming soon",
         database: 'My data base'
     }
@@ -552,6 +554,23 @@ function createButton({ text, icon, onClick, href, newTab=false, disabled=false,
 
 // Enable toggling when clicking label text for toggle-icon elements
 document.addEventListener('DOMContentLoaded', () => {
+    const topPanelOffset = document.getElementById('topPanelOffset');
+    const topPanelOffsetValue = document.getElementById('topPanelOffsetValue');
+    const mainTopBar = document.getElementById('mainTopBar');
+    if (topPanelOffset && mainTopBar) {
+        const saved = Number(localStorage.getItem('topPanelOffset') || 0);
+        const initial = Number.isFinite(saved) ? Math.max(-200, Math.min(200, saved)) : 0;
+        topPanelOffset.value = String(initial);
+        if (topPanelOffsetValue) topPanelOffsetValue.textContent = String(initial);
+        mainTopBar.style.marginTop = initial + 'px';
+        topPanelOffset.addEventListener('input', () => {
+            const value = Math.max(-200, Math.min(200, Number(topPanelOffset.value) || 0));
+            mainTopBar.style.marginTop = value + 'px';
+            if (topPanelOffsetValue) topPanelOffsetValue.textContent = String(value);
+            localStorage.setItem('topPanelOffset', String(value));
+        });
+    }
+
     document.querySelectorAll('label[for]').forEach(label => {
         const id = label.getAttribute('for');
         if (!id) return;
