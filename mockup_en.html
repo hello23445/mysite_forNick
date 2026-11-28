@@ -588,7 +588,8 @@
         function applyBackgroundColor(value, persist) {
             if (!/^#[0-9a-f]{6}$/i.test(String(value || ''))) return;
             selectedBackgroundColor = value.toLowerCase();
-            if (captureArea) captureArea.style.backgroundColor = selectedBackgroundColor;
+            const previewArea = document.getElementById('capture-area');
+            if (previewArea) previewArea.style.backgroundColor = selectedBackgroundColor;
             backgroundColorPicker.value = selectedBackgroundColor;
             backgroundHexInput.value = selectedBackgroundColor;
             backgroundPalette.querySelectorAll('button').forEach(function (button) {
@@ -698,8 +699,6 @@
                         } else {
                             frame.style.transform = currentBaseTransform;
                         }
-
-                        if (typeof positionControl !== 'undefined' && positionControl) positionControl.style.display = 'none';
                     } else {
                         resetScreenContent();
                         screenBg.style.backgroundSize = 'cover';
@@ -805,7 +804,7 @@
                 capture.style.padding = '40px';
 
                 const canvas = await html2canvas(capture, {
-                    backgroundColor: '#0b0f19',
+                    backgroundColor: selectedBackgroundColor || '#0b0f19',
                     scale: 2,
                     useCORS: true
                 });
@@ -1477,7 +1476,7 @@
             capture.style.height = (Math.ceil(frameRect.height) + tiltPadding) + 'px';
             capture.style.padding = '40px';
             const canvas = await html2canvas(capture, {
-                backgroundColor: '#0b0f19',
+                backgroundColor: selectedBackgroundColor || '#0b0f19',
                 scale: 2,
                 useCORS: true
             });
@@ -1600,7 +1599,7 @@
             screenVideo.style.display = 'none';
             screenBg.style.visibility = 'hidden';
             const baseCanvas = await html2canvas(capture, {
-                backgroundColor: '#0b0f19',
+                backgroundColor: selectedBackgroundColor || '#0b0f19',
                 scale: 2,
                 useCORS: true
             });
