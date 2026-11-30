@@ -138,7 +138,7 @@
 
             <div class="glass p-5 rounded-2xl flex-shrink-0">
                 <h3 class="text-[10px] font-bold text-blue-400 mb-3 uppercase tracking-widest">3. Модель устройства</h3>
-                <input id="deviceSearch" type="search" placeholder="Поиск модели устройства" class="w-full mb-2 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white"><div class="grid grid-cols-2 gap-2 mb-2"><select id="deviceTypeFilter" class="px-2 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white"><option value="all">Все устройства</option><option value="smartphone">Смартфоны</option><option value="foldable">Складные устройства</option></select><select id="deviceBrandFilter" class="px-2 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white"><option value="all">Все производители</option></select></div><div class="device-scroll grid grid-cols-1 gap-1" id="deviceList"></div>
+                <div class="device-scroll grid grid-cols-1 gap-1" id="deviceList"></div>
             </div>
 
             <div class="glass p-5 rounded-2xl flex-shrink-0">
@@ -501,10 +501,6 @@
             container.appendChild(btn);
         });
         
-        const brandFilter=document.getElementById('deviceBrandFilter');
-        Array.from(new Set(Object.values(devices).map(function(d){return d.category;}))).sort().forEach(function(brand){var option=document.createElement('option');option.value=brand;option.textContent=brand;brandFilter.appendChild(option);});
-        function filterDevices(){var q=document.getElementById('deviceSearch').value.toLowerCase().trim(),type=document.getElementById('deviceTypeFilter').value,brand=brandFilter.value;document.querySelectorAll('#deviceList button').forEach(function(b){b.hidden=!(b.dataset.deviceName.toLowerCase().includes(q)&&(type==='all'||b.dataset.deviceType===type)&&(brand==='all'||b.dataset.deviceBrand===brand));});var header=null,visible=false;Array.from(document.getElementById('deviceList').children).forEach(function(el){if(el.tagName!=='BUTTON'){if(header)header.hidden=!visible;header=el;visible=false;}else if(!el.hidden)visible=true;});if(header)header.hidden=!visible;}
-        ['deviceSearch','deviceTypeFilter','deviceBrandFilter'].forEach(function(id){document.getElementById(id).addEventListener(id==='deviceSearch'?'input':'change',filterDevices);});filterDevices();
         const firstBtn = document.querySelector('#deviceList button');
         if (firstBtn) firstBtn.click();
 
@@ -1009,9 +1005,17 @@
         if (!currentMediaId) return;
         const item = mediaItems.find(function (entry) { return entry.id === currentMediaId; });
         if (!item) return;
-        item.settings = getCurrentSettings();
+        const settings = getCurrentSettings();
         try {
-            await dbRequest('readwrite', 'put', recordForStorage(item));
+            if (window.__mockupApplyToAll) {
+                for (const media of mediaItems) {
+                    media.settings = Object.assign({}, settings);
+                    await dbRequest('readwrite', 'put', recordForStorage(media));
+                }
+            } else {
+                item.settings = settings;
+                await dbRequest('readwrite', 'put', recordForStorage(item));
+            }
         } catch (error) {
             console.error('Could not save mockup settings:', error);
         }
@@ -1067,10 +1071,8 @@
     libraryCard.className = 'glass p-5 rounded-2xl flex-shrink-0 mockup-library-card';
     libraryCard.innerHTML =
         '<div class="mockup-library-head"><h3 class="text-[10px] font-bold text-blue-400 uppercase tracking-widest">' + t.library + '</h3><span id="mockupLibraryCount" class="mockup-library-count"></span><div class="mockup-library-nav"><button type="button" id="mockupMediaPrev">‹</button><button type="button" id="mockupMediaNext">›</button></div></div>' +
-        '<select id="mockupMediaSort" class="w-full mb-2 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white"><option value="manual">' + t.sortManual + '</option><option value="newest">' + t.sortNewest + '</option><option value="oldest">' + t.sortOldest + '</option><option value="name">' + t.sortName + '</option><option value="size">' + t.sortSize + '</option></select>' +
-        '<button type="button" id="applyAllMockupSettings" class="mockup-action-btn" style="display:none">' + t.applyAll + '</button>' +
         '<div id="mockupMediaStrip" class="mockup-library-strip"><div class="mockup-library-empty">' + t.empty + '</div></div>' +
-        '<div class="grid grid-cols-2 gap-2 mt-3"><button type="button" id="resetAllMockupSettings" class="mockup-action-btn">' + t.resetAll + '</button><button type="button" id="deleteAllMockupFiles" class="mockup-action-btn danger">' + t.deleteAll + '</button></div>';
+        '<div id="mockupMediaStrip" class="mockup-library-strip"><div class="mockup-library-empty">' + t.empty + '</div></div>';
     const uploadCard = dropZone.closest('.glass');
     if (uploadCard) uploadCard.after(libraryCard);
 
@@ -1089,44 +1091,6 @@
     shareAllBtn.className = 'mockup-share-all';
     shareAllBtn.style.display = 'none';
     sendBtn.after(shareAllBtn);
-    const applyAllSettingsBtn=libraryCard.querySelector('#applyAllMockupSettings');
-    const resetAllSettingsBtn=libraryCard.querySelector('#resetAllMockupSettings');
-    const deleteAllFilesBtn=libraryCard.querySelector('#deleteAllMockupFiles');
-    async function persistMockupOrder(){for(let i=0;i<mediaItems.length;i++){mediaItems[i].orderIndex=i;await dbRequest('readwrite','put',recordForStorage(mediaItems[i]));}}
-    async function moveMockupMedia(id,delta){const i=mediaItems.findIndex(x=>x.id===id),j=i+delta;if(i<0||j<0||j>=mediaItems.length)return;[mediaItems[i],mediaItems[j]]=[mediaItems[j],mediaItems[i]];await persistMockupOrder();renderLibrary();}
-    applyAllSettingsBtn.addEventListener('click',async function(){
-      if(mediaItems.length<2)return;
-      try{await saveCurrentSettings();const settings=getCurrentSettings();for(const item of mediaItems){item.settings={...settings};await dbRequest('readwrite','put',recordForStorage(item));}
-        renderLibrary();window.showMessage('Параметры применены ко всем загруженным материалам.');
-      }catch(error){console.error('Apply settings to all failed:',error);window.showMessage('Не удалось применить параметры.');}
-    });
-    resetAllSettingsBtn.addEventListener('click',async function(){
-      if(!mediaItems.length||!confirm(t.confirmReset))return;
-      const first=Array.from(document.querySelectorAll('#deviceList button')).find(b=>!b.disabled);
-      const defaults={device:first?first.textContent.trim():null,color:'#1c1c1e',backgroundColor:'#0b0f19',position:defaultPositionName};
-      try{for(const item of mediaItems){item.settings={...defaults};await dbRequest('readwrite','put',recordForStorage(item));}
-        if(currentMediaId)await selectMedia(currentMediaId,{skipSave:true});renderLibrary();
-      }catch(error){console.error('Reset all settings failed:',error);window.showMessage(t.dbError);}
-    });
-    deleteAllFilesBtn.addEventListener('click',async function(){
-      if(!mediaItems.length||!confirm(t.confirmDelete))return;
-      try{for(const item of mediaItems){await dbRequest('readwrite','delete',item.id);if(item.url)URL.revokeObjectURL(item.url);}
-        mediaItems=[];currentMediaId=null;localStorage.removeItem('mockup_active_media_id');
-        screenVideo.pause();screenVideo.removeAttribute('src');screenVideo.load();screenVideo.style.display='none';
-        screenBg.style.visibility='visible';screenBg.style.backgroundImage=defaultBackground;renderLibrary();
-      }catch(error){console.error('Delete all files failed:',error);window.showMessage(t.dbError);}
-    });
-    libraryCard.querySelector('#mockupMediaSort').addEventListener('change',async function(){
-      const mode=this.value;
-      if(mode==='newest')mediaItems.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
-      else if(mode==='oldest')mediaItems.sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
-      else if(mode==='name')mediaItems.sort((a,b)=>(a.name||'').localeCompare(b.name||''));
-      else if(mode==='size')mediaItems.sort((a,b)=>(b.size||0)-(a.size||0));
-      else mediaItems.sort((a,b)=>(a.orderIndex??a.createdAt??0)-(b.orderIndex??b.createdAt??0));
-      await persistMockupOrder();renderLibrary();
-    });
-
-
     // Keep the existing model/color/position controls, but remember their current values per media item.
     const deviceButtons = Array.from(document.querySelectorAll('#deviceList button'));
     const firstUsableDevice = deviceButtons.find(function (button) { return !button.disabled; });
@@ -1221,8 +1185,6 @@
         mediaStrip.innerHTML = '';
         const limit = getLimit();
         mediaCount.textContent = t.count + ': ' + mediaItems.length + '/' + limit;
-        applyAllSettingsBtn.style.display=mediaItems.length>1?'block':'none';
-        resetAllSettingsBtn.disabled=deleteAllFilesBtn.disabled=!mediaItems.length;
         if (!mediaItems.length) {
             const empty = document.createElement('div');
             empty.className = 'mockup-library-empty';
@@ -1281,10 +1243,7 @@
                 removeMedia(item.id);
             });
 
-            const order=document.createElement('div');order.className='mockup-library-order';
-            const left=document.createElement('button');left.type='button';left.textContent='‹';left.title=t.moveUp||'Move left';left.disabled=mediaItems.indexOf(item)===0;left.addEventListener('click',function(e){e.stopPropagation();moveMockupMedia(item.id,-1);});
-            const right=document.createElement('button');right.type='button';right.textContent='›';right.title=t.moveDown||'Move right';right.disabled=mediaItems.indexOf(item)===mediaItems.length-1;right.addEventListener('click',function(e){e.stopPropagation();moveMockupMedia(item.id,1);});
-            order.append(left,right);wrapper.appendChild(select);wrapper.appendChild(remove);wrapper.appendChild(order);mediaStrip.appendChild(wrapper);
+            wrapper.appendChild(select);wrapper.appendChild(remove);mediaStrip.appendChild(wrapper);
         });
         updateShareButtons();
     }
@@ -1315,12 +1274,12 @@
             syncVideoLayout();
         }
 
-        const settings = item.settings || {
+        const settings = window.__mockupApplyToAll ? getCurrentSettings() : (item.settings || {
             device: selectedDeviceName,
             color: selectedColor,
             backgroundColor: selectedBackgroundColor,
             position: defaultPositionName
-        };
+        });
 
         const availableDevice = Array.from(document.querySelectorAll('#deviceList button')).find(function (button) {
             return !button.disabled && button.textContent.trim() === settings.device;
