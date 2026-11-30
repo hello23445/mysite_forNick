@@ -15,7 +15,7 @@
     nameDesc: ru ? 'По имени: Я–А' : 'Name: Z–A',
     sizeAsc: ru ? 'По размеру: меньше' : 'Size: smallest',
     sizeDesc: ru ? 'По размеру: больше' : 'Size: largest',
-    all: ru ? 'ВСЕ' : 'ALL',
+    all: ru ? 'ВСЕ ФАЙЛЫ' : 'ALL FILES',
     clearAll: ru ? 'Удалить все файлы' : 'Delete all files',
     resetSettings: ru ? 'Очистить все параметры' : 'Clear all settings',
     confirmFiles: ru ? 'Удалить все загруженные файлы? Это действие нельзя отменить.' : 'Delete all uploaded files? This cannot be undone.',
@@ -27,7 +27,6 @@
     type: ru ? 'Все категории' : 'All categories',
     smartphones: ru ? 'Смартфоны' : 'Smartphones',
     foldables: ru ? 'Складные устройства' : 'Foldables',
-    other: ru ? 'Другие типы' : 'Other types',
     videoSize: ru ? 'Размер видео превышает лимит для вашего тарифа.' : 'The video exceeds your plan size limit.',
     more: ru ? 'Ещё' : 'More',
     share: ru ? 'Поделиться цветом' : 'Share color',
@@ -92,6 +91,8 @@
       '.site-library-extra{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}' +
       '.site-library-extra button,.site-reset-params{background:#172337;border:1px solid #334155;color:#dbeafe;border-radius:9px;padding:8px 10px;font-size:10px;font-weight:700}' +
       '.site-library-extra button.danger{background:#4c1d1d;border-color:#7f1d1d;color:#fee2e2}' +
+      '.site-library-extra button.site-all-active{background:#1d4ed8;border-color:#60a5fa;color:#fff;box-shadow:0 0 0 2px rgba(96,165,250,.2)}' +
+      '.site-all-banner{display:none;margin-top:8px;padding:10px 12px;border:1px solid rgba(96,165,250,.55);border-radius:10px;background:rgba(30,58,138,.25);color:#bfdbfe;font-size:11px;line-height:1.45}' +
       '.site-device-heading-hidden{display:none!important}');
 
     ['colorPalette', 'mockupBackgroundPalette'].forEach(function (paletteId) {
@@ -131,8 +132,7 @@
       '<select id="siteDeviceMaker"><option value="">' + labels.maker + '</option></select>' +
       '<select id="siteDeviceType"><option value="">' + labels.type + '</option>' +
       '<option value="smartphone">' + labels.smartphones + '</option>' +
-      '<option value="foldable">' + labels.foldables + '</option>' +
-      '<option value="other">' + labels.other + '</option></select>';
+      '<option value="foldable">' + labels.foldables + '</option></select>';
     deviceList.parentNode.insertBefore(deviceTools, deviceList);
 
     const makerSelect = deviceTools.querySelector('#siteDeviceMaker');
@@ -152,10 +152,9 @@
       const name = node.textContent.replace(/PREMIUM/g, '').trim();
       const maker = currentMaker || (name.split(' ')[0] || '');
       const foldable = /\b(fold|flip|duo|razr|mix fold|mate x)\b/i.test(name);
-      const other = /\b(tab|ipad|watch|tablet|laptop|book)\b/i.test(name);
       node.dataset.siteDeviceName = name;
       node.dataset.siteMaker = maker;
-      node.dataset.siteType = foldable ? 'foldable' : other ? 'other' : 'smartphone';
+      node.dataset.siteType = foldable ? 'foldable' : 'smartphone';
       makerNames.add(maker);
     });
     Array.from(makerNames).sort().forEach(function (maker) {
@@ -218,6 +217,24 @@
       '<button type="button" class="danger" id="siteDeleteAllMedia"><i class="fa-solid fa-trash" aria-hidden="true"></i> ' + labels.clearAll + '</button>';
     const libraryCard = mediaStrip.closest('.mockup-library-card');
     libraryCard.appendChild(extra);
+    const allModeBanner = document.createElement('div');
+    allModeBanner.className = 'site-all-banner';
+    allModeBanner.id = 'siteAllModeBanner';
+    allModeBanner.setAttribute('role','status');
+    allModeBanner.textContent = "Пока стоит «ВСЕ», выбранные параметры будут применяться ко всем загруженным материалам.";
+    extra.insertAdjacentElement('afterend', allModeBanner);
+    window.__mockupApplyToAll = false;
+    let allModeBannerTimer = null;
+    function showAllModeBanner(message) {
+      allModeBanner.textContent = message;
+      allModeBanner.style.display = 'block';
+      if (allModeBannerTimer) window.clearTimeout(allModeBannerTimer);
+      allModeBannerTimer = window.setTimeout(function(){ allModeBanner.style.display='none'; }, 6000);
+    }
+    function syncAllModeButton() {
+      applyAllButton.classList.toggle('site-all-active', !!window.__mockupApplyToAll);
+      applyAllButton.setAttribute('aria-pressed', window.__mockupApplyToAll ? 'true' : 'false');
+    }
 
     let sorting = false;
     let moveButtonsBound = new WeakSet();
@@ -323,20 +340,37 @@
     document.getElementById('siteApplyAll').addEventListener('click', async function () {
       const activeId = localStorage.getItem('mockup_active_media_id');
       if (!activeId) { alert(ru ? 'Сначала выберите загруженный файл.' : 'Select an uploaded file first.'); return; }
+      const enabling = !window.__mockupApplyToAll;
+      window.__mockupApplyToAll = enabling;
+      syncAllModeButton();
+      if (!enabling) {
+        showAllModeBanner(ru ? 'Режим «ВСЕ ФАЙЛЫ» выключен.' : 'ALL FILES mode is off.');
+        return;
+      }
       try {
         const records = await mockupDbAction('all');
         const active = (records || []).find(function (item) { return item.id === activeId; });
-        if (!active || !active.settings) { alert(ru ? 'Сначала настройте выбранный файл.' : 'Configure the selected file first.'); return; }
-        for (const record of records) {
-          record.settings = Object.assign({}, active.settings);
-          await mockupDbAction('put', record);
-          const inMemory = mediaItems.find(function (item) { return item.id === record.id; });
-          if (inMemory) inMemory.settings = Object.assign({}, active.settings);
+        if (active && active.settings) {
+          for (const record of records) {
+            record.settings = Object.assign({}, active.settings);
+            await mockupDbAction('put', record);
+            const inMemory = mediaItems.find(function (item) { return item.id === record.id; });
+            if (inMemory) inMemory.settings = Object.assign({}, active.settings);
+          }
         }
         renderLibrary();
-        alert(ru ? 'Параметры применены ко всем материалам.' : 'Settings applied to all media.');
-      } catch (error) { console.error(error); alert(ru ? 'Не удалось применить параметры.' : 'Could not apply settings.'); }
+        syncAllModeButton();
+        showAllModeBanner(ru
+          ? 'Пока стоит «ВСЕ», выбранные параметры будут применяться ко всем загруженным материалам.'
+          : 'While “ALL FILES” is selected, any settings you choose will be applied to all uploaded materials.');
+      } catch (error) {
+        window.__mockupApplyToAll = false;
+        syncAllModeButton();
+        console.error(error);
+        alert(ru ? 'Не удалось включить режим «ВСЕ ФАЙЛЫ».' : 'Could not enable ALL FILES mode.');
+      }
     });
+    syncAllModeButton();
 
     document.getElementById('siteClearMockupSettings').addEventListener('click', async function () {
       if (!confirm(labels.confirmSettings)) return;
