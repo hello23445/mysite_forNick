@@ -138,7 +138,7 @@
 
             <div class="glass p-5 rounded-2xl flex-shrink-0">
                 <h3 class="text-[10px] font-bold text-blue-400 mb-3 uppercase tracking-widest">3. Device Model</h3>
-                <div class="device-scroll grid grid-cols-1 gap-1" id="deviceList"></div>
+                <input id="deviceSearch" type="search" placeholder="Search device model" class="w-full mb-2 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white"><div class="grid grid-cols-2 gap-2 mb-2"><select id="deviceTypeFilter" class="px-2 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white"><option value="all">All devices</option><option value="smartphone">Smartphones</option><option value="foldable">Foldable devices</option></select><select id="deviceBrandFilter" class="px-2 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white"><option value="all">All manufacturers</option></select></div><div class="device-scroll grid grid-cols-1 gap-1" id="deviceList"></div>
             </div>
 
             <div class="glass p-5 rounded-2xl flex-shrink-0">
@@ -415,6 +415,7 @@
             }
             
             const btn = document.createElement('button');
+            btn.dataset.deviceName=name; btn.dataset.deviceBrand=category; btn.dataset.deviceType=/fold|flip|duo/i.test(name)?'foldable':'smartphone';
             if (isDevicePremium) {
                 btn.className = "w-full text-left px-3 py-1.5 rounded-lg text-[10px] text-slate-500 border border-slate-700/50 hover:border-slate-600 transition-all opacity-65 cursor-not-allowed flex items-center justify-between";
                 btn.disabled = true;
@@ -500,6 +501,10 @@
             container.appendChild(btn);
         });
         
+        const brandFilter=document.getElementById('deviceBrandFilter');
+        Array.from(new Set(Object.values(devices).map(function(d){return d.category;}))).sort().forEach(function(brand){var option=document.createElement('option');option.value=brand;option.textContent=brand;brandFilter.appendChild(option);});
+        function filterDevices(){var q=document.getElementById('deviceSearch').value.toLowerCase().trim(),type=document.getElementById('deviceTypeFilter').value,brand=brandFilter.value;document.querySelectorAll('#deviceList button').forEach(function(b){b.hidden=!(b.dataset.deviceName.toLowerCase().includes(q)&&(type==='all'||b.dataset.deviceType===type)&&(brand==='all'||b.dataset.deviceBrand===brand));});var header=null,visible=false;Array.from(document.getElementById('deviceList').children).forEach(function(el){if(el.tagName!=='BUTTON'){if(header)header.hidden=!visible;header=el;visible=false;}else if(!el.hidden)visible=true;});if(header)header.hidden=!visible;}
+        ['deviceSearch','deviceTypeFilter','deviceBrandFilter'].forEach(function(id){document.getElementById(id).addEventListener(id==='deviceSearch'?'input':'change',filterDevices);});filterDevices();
         const firstBtn = document.querySelector('#deviceList button');
         if (firstBtn) firstBtn.click();
 
