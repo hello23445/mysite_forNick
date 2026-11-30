@@ -223,6 +223,8 @@
             "iPhone Duo":         { w: 510, h: 620, r: '38px', b: '10px', type: 'duo', category: 'iPhone', premium: true },
 
             // Samsung
+            "Samsung Galaxy S26":       { w: 281, h: 586, r: '44px', b: '10px', type: 'hole', category: 'Samsung' },
+            "Samsung Galaxy S26 Ultra":  { w: 306, h: 641, r: '48px', b: '12px', type: 'hole', category: 'Samsung', premium: true },
             "Samsung Galaxy S25":       { w: 283, h: 603, r: '44px', b: '10px', type: 'hole', category: 'Samsung' },
             "Samsung Galaxy S25+":      { w: 303, h: 633, r: '46px', b: '12px', type: 'hole', category: 'Samsung', premium: true },
             "Samsung Galaxy S25 Ultra": { w: 322, h: 682, r: '48px', b: '12px', type: 'hole', category: 'Samsung', premium: true },
@@ -882,6 +884,7 @@
         mixedBatch: 'За один раз можно загрузить только фотографии или только видео.',
         unsupported: 'Поддерживаются только фотографии и видео.',
         duration: 'Длительность видео должна быть от 3 до 120 секунд.',
+        videoSize: 'Максимальный размер видео: 2 ГБ. С Premium — 4 ГБ.',
         durationRead: 'Не удалось определить длительность видео.',
         dbError: 'Не удалось сохранить файлы в хранилище браузера.',
         noMedia: 'Сначала загрузите фотографию или видео.',
@@ -1188,11 +1191,15 @@
         mediaItems.forEach(function (item) {
             const wrapper = document.createElement('div');
             wrapper.className = 'mockup-library-item';
+            wrapper.dataset.createdAt = String(item.createdAt || 0);
+            wrapper.dataset.size = String(item.size || 0);
+            wrapper.dataset.name = item.name || '';
 
             const select = document.createElement('button');
             select.type = 'button';
             select.className = 'mockup-library-select' + (item.id === currentMediaId ? ' active' : '');
             select.title = item.name;
+            select.dataset.mediaId = item.id;
             select.setAttribute('aria-label', item.name);
             select.addEventListener('click', function () { selectMedia(item.id); });
 
@@ -1381,6 +1388,13 @@
 
         let added = 0;
         for (const file of files) {
+            if (incomingKind === 'video') {
+                const maxVideoSize = (localStorage.getItem('premium') === 'yes' ? 4 : 2) * 1024 * 1024 * 1024;
+                if ((file.size || 0) > maxVideoSize) {
+                    window.showMessage(t.videoSize);
+                    continue;
+                }
+            }
             const currentLimit = getLimit();
             if (mediaItems.length >= currentLimit) {
                 window.showMessage(t.limit + currentLimit + (lang === 'ru' ? ' файлов.' : ' files.'));
@@ -1875,8 +1889,23 @@
 
     async function loadLibrary() {
         try {
-            const records = await dbRequest('readonly', 'getAll');
-            mediaItems = (records || []).sort(function (a, b) { return (a.createdAt || 0) - (b.createdAt || 0); })
+            const allRecords = await dbRequest('readonly', 'getAll');
+            for (const legacyRecord of (allRecords || [])) {
+                if (!Number(legacyRecord.createdAt)) {
+                    legacyRecord.createdAt = Date.now();
+                    await dbRequest('readwrite', 'put', legacyRecord);
+                }
+            }
+            const cutoff = Date.now() - 10 * 60 * 1000;
+            const records = (allRecords || []).filter(function (record) {
+                return Number(record.createdAt || 0) >= cutoff;
+            });
+            for (const expiredRecord of (allRecords || []).filter(function (record) {
+                return Number(record.createdAt || 0) < cutoff;
+            })) {
+                await dbRequest('readwrite', 'delete', expiredRecord.id);
+            }
+            mediaItems = records.sort(function (a, b) { return (a.createdAt || 0) - (b.createdAt || 0); })
                 .map(function (record) {
                     return {
                         id: record.id,
@@ -1905,5 +1934,6 @@
 })();
 </script>
 <script src="apply_app_view.js"></script>
+<script src="site_enhancements.js"></script>
 </body>
 </html>
