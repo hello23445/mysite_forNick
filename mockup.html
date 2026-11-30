@@ -893,7 +893,7 @@
         remove: 'Удалить',
         selected: 'Выбрано',
         shareTitle: 'Мой мокап',
-        shareError: 'Не удалось поделиться файлами.'
+        shareError: 'Не удалось поделиться файлами.', sortManual:'Порядок загрузки',sortNewest:'Сначала новые',sortOldest:'Сначала старые',sortName:'По названию',sortSize:'По размеру',applyAll:'ВСЕ — ПРИМЕНИТЬ ПАРАМЕТРЫ',resetAll:'ОЧИСТИТЬ ВСЕ ПАРАМЕТРЫ',deleteAll:'УДАЛИТЬ ВСЕ ФАЙЛЫ',confirmReset:'Сбросить параметры всех загруженных материалов?',confirmDelete:'Удалить все загруженные файлы?',
     } : {
         library: '2. Uploaded media',
         empty: 'Your uploaded photos or videos will appear here',
@@ -917,7 +917,7 @@
         remove: 'Remove',
         selected: 'Selected',
         shareTitle: 'My Mockup',
-        shareError: 'Could not share the files.'
+        shareError: 'Could not share the files.', sortManual:'Upload order',sortNewest:'Newest first',sortOldest:'Oldest first',sortName:'By name',sortSize:'By size',applyAll:'ALL — APPLY SETTINGS',resetAll:'RESET ALL SETTINGS',deleteAll:'DELETE ALL FILES',confirmReset:'Reset settings for all uploaded media?',confirmDelete:'Delete all uploaded files?',
     };
 
     const contentUpload = document.getElementById('contentUpload');
@@ -1038,7 +1038,7 @@
 
     const styleElement = document.createElement('style');
     styleElement.textContent =
-        '.mockup-library-card{margin-top:0}' +
+        '.mockup-library-card{margin-top:0}' + '.mockup-action-btn{width:100%;padding:10px 8px;margin:6px 0;border-radius:12px;background:#172337;border:1px solid rgba(96,165,250,.4);color:#bfdbfe;font-size:10px;font-weight:800}' + '.mockup-action-btn.danger{background:#35151c;color:#fecaca;border-color:#7f1d1d}' +
         '.mockup-library-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}' +
         '.mockup-library-nav{display:flex;gap:6px;flex-shrink:0}' +
         '.mockup-library-nav button{width:28px;height:28px;border-radius:8px;background:#172337;border:1px solid #334155;color:#dbeafe}' +
@@ -1060,15 +1060,11 @@
     const libraryCard = document.createElement('section');
     libraryCard.className = 'glass p-5 rounded-2xl flex-shrink-0 mockup-library-card';
     libraryCard.innerHTML =
-        '<div class="mockup-library-head">' +
-            '<h3 class="text-[10px] font-bold text-blue-400 uppercase tracking-widest">' + t.library + '</h3>' +
-            '<span id="mockupLibraryCount" class="mockup-library-count"></span>' +
-            '<div class="mockup-library-nav">' +
-                '<button type="button" id="mockupMediaPrev" aria-label="Previous">‹</button>' +
-                '<button type="button" id="mockupMediaNext" aria-label="Next">›</button>' +
-            '</div>' +
-        '</div>' +
-        '<div id="mockupMediaStrip" class="mockup-library-strip"><div class="mockup-library-empty">' + t.empty + '</div></div>';
+        '<div class="mockup-library-head"><h3 class="text-[10px] font-bold text-blue-400 uppercase tracking-widest">' + t.library + '</h3><span id="mockupLibraryCount" class="mockup-library-count"></span><div class="mockup-library-nav"><button type="button" id="mockupMediaPrev">‹</button><button type="button" id="mockupMediaNext">›</button></div></div>' +
+        '<select id="mockupMediaSort" class="w-full mb-2 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white"><option value="manual">' + t.sortManual + '</option><option value="newest">' + t.sortNewest + '</option><option value="oldest">' + t.sortOldest + '</option><option value="name">' + t.sortName + '</option><option value="size">' + t.sortSize + '</option></select>' +
+        '<button type="button" id="applyAllMockupSettings" class="mockup-action-btn" style="display:none">' + t.applyAll + '</button>' +
+        '<div id="mockupMediaStrip" class="mockup-library-strip"><div class="mockup-library-empty">' + t.empty + '</div></div>' +
+        '<div class="grid grid-cols-2 gap-2 mt-3"><button type="button" id="resetAllMockupSettings" class="mockup-action-btn">' + t.resetAll + '</button><button type="button" id="deleteAllMockupFiles" class="mockup-action-btn danger">' + t.deleteAll + '</button></div>';
     const uploadCard = dropZone.closest('.glass');
     if (uploadCard) uploadCard.after(libraryCard);
 
