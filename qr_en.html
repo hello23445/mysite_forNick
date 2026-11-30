@@ -313,6 +313,7 @@
       });
     })();
     </script>
+<style>.mockup-color-banner{display:flex;align-items:center;gap:8px;margin:8px 0;padding:9px 11px;border:1px solid rgba(99,102,241,.35);border-radius:10px;background:rgba(30,41,59,.72);font-size:12px;color:inherit}.mockup-color-banner .mockup-color-swatch{width:18px;height:18px;border:1px solid #94a3b8;border-radius:50%;flex:none}.mockup-color-banner code{margin-left:auto;font-size:10px;opacity:.8}</style>
 </head>
 <body>
   <div id="statusMessage"></div>
@@ -591,7 +592,7 @@
         <label for="qrSize">QR Code Size:</label>
         <input type="range" id="qrSize" min="100" max="300" value="200">
         <label>QR Code Color:</label>
-        <div class="color-palette" id="colorPalette">
+        <div class="mockup-color-banner" id="qrForegroundColorBanner"><span class="mockup-color-swatch"></span><strong>Selected color: Black</strong><code>#000000</code></div><div class="color-palette" id="colorPalette">
           <div class="color-option" style="background-color: #666666" data-color="#666666"></div>
           <div class="color-option" style="background-color: #000000" data-color="#000000"></div>
           <div class="color-option" style="background-color: #333333" data-color="#333333"></div>
@@ -667,7 +668,7 @@
           <div class="color-option" style="background-color: #9acd32" data-color="#9acd32"></div>
         </div>
         <label>QR Code Background Color:</label>
-        <div class="color-palette" id="backgroundColorPalette">
+        <div class="mockup-color-banner" id="qrBackgroundColorBanner"><span class="mockup-color-swatch"></span><strong>Selected color: White</strong><code>#FFFFFF</code></div><div class="color-palette" id="backgroundColorPalette">
           <div class="color-option" style="background-color: #666666" data-color="#666666"></div>
           <div class="color-option" style="background-color: #000000" data-color="#000000"></div>
           <div class="color-option" style="background-color: #333333" data-color="#333333"></div>
@@ -1415,6 +1416,7 @@
         }
       });
       
+      function updateQrColorBanner(paletteId,color){const bg=paletteId==='backgroundColorPalette';const el=document.getElementById(bg?'qrBackgroundColorBanner':'qrForegroundColorBanner');if(!el)return;const labels={'#000000':'Black','#ffffff':'White','#666666':'Gray','#333333':'Dark gray','#ff0000':'Red','#ff3333':'Light red','#00ff00':'Green','#0000ff':'Blue','#ffa500':'Orange','#800080':'Purple','#ff69b4':'Pink','#00ffff':'Cyan','#ffd700':'Gold'};const label=labels[String(color).toLowerCase()]||('Custom color');el.querySelector('.mockup-color-swatch').style.backgroundColor=color;el.querySelector('strong').textContent='Selected color: '+label;el.querySelector('code').textContent=String(color).toUpperCase();}
       function setupColorPalette(paletteId) {
         document.getElementById(paletteId).addEventListener("click", function(e) {
           if (e.target.classList.contains("color-option")) {
@@ -1450,10 +1452,12 @@
       const defaultColor = document.querySelector("#colorPalette .color-option[data-color='#000000']");
       defaultColor.classList.add("selected");
       setSelectedBorder(defaultColor);
+      updateQrColorBanner("colorPalette","#000000");
 
       const defaultBgColor = document.querySelector("#backgroundColorPalette .color-option[data-color='#ffffff']");
       defaultBgColor.classList.add("selected");
       setSelectedBorder(defaultBgColor);
+      updateQrColorBanner("backgroundColorPalette","#ffffff");
     });
 
     // Setup Share QR button and premium gating (EN)

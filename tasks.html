@@ -667,7 +667,7 @@
       }
     ];
     function getDailyTasks() {
-      const today = new Date().toISOString().slice(0, 10);
+      const today = localDateKey(new Date());
       let storedDaily = JSON.parse(localStorage.getItem('dailyTasks') || 'null');
       if (!storedDaily || storedDaily.date !== today) {
         // Сброс всех ежедневных заданий при смене дня
@@ -702,7 +702,7 @@
       }
     }
     if (!localStorage.getItem('coins')) localStorage.setItem('coins', '0');
-    if (!localStorage.getItem('rewardsStart')) localStorage.setItem('rewardsStart', new Date().toISOString().slice(0,10));
+    if (!localStorage.getItem('rewardsStart')) localStorage.setItem('rewardsStart', localDateKey(new Date()));
     if (!localStorage.getItem('claimedDays')) localStorage.setItem('claimedDays', JSON.stringify([]));
     const coinsDisplay = document.getElementById('coinsDisplay');
     const calendarEl = document.getElementById('calendar');
@@ -713,13 +713,14 @@
     const currentDayLabel = document.getElementById('currentDayLabel');
     const collectTodayBtn = document.getElementById('collectToday');
     const collectAllMissedBtn = document.getElementById('collectAllMissed');
+    function localDateKey(date) { const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,'0'),d=String(date.getDate()).padStart(2,'0'); return `${y}-${m}-${d}`; }
     function getCoins() { return parseInt(localStorage.getItem('coins') || '0', 10); }
     function setCoins(n) { localStorage.setItem('coins', String(n)); renderCoins(); }
     function renderCoins() { coinsDisplay.textContent = `🪙${getCoins()}`; }
-    function getStartDate() { return new Date(localStorage.getItem('rewardsStart')); }
+    function getStartDate() { const value=localStorage.getItem('rewardsStart')||localDateKey(new Date()); const [y,m,d]=value.split('-').map(Number); return new Date(y,m-1,d); }
     function dayIndexFromStart() {
-      const diff = Math.floor((Date.UTC(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()) -
-        Date.UTC(getStartDate().getFullYear(), getStartDate().getMonth(), getStartDate().getDate())) / 86400000);
+      const today=new Date(); today.setHours(0,0,0,0); const start=getStartDate(); start.setHours(0,0,0,0);
+      const diff = Math.floor((today-start)/86400000);
       return Math.max(0, diff);
     }
     function getClaimed() { try { return JSON.parse(localStorage.getItem('claimedDays') || '[]'); } catch { return []; } }
@@ -784,12 +785,7 @@
         } else if (i > todayIndex) {
           const future = new Date(getStartDate());
           future.setDate(future.getDate() + i);
-          const diff = future - now;
-          const d = Math.floor(diff / 86400000);
-          const h = Math.floor((diff % 86400000) / 3600000);
-          const m = Math.floor((diff % 3600000) / 60000);
-          const s = Math.floor((diff % 60000) / 1000);
-          btn.textContent = `${String(d).padStart(2,'0')} д. ${String(h).padStart(2,'0')}ч. ${String(m).padStart(2,'0')}м. ${String(s).padStart(2,'0')}с.`;
+          btn.textContent = `Доступно ${future.toLocaleDateString('ru-RU')}`;
           btn.disabled = true;
         } else if (i < todayIndex && localStorage.getItem('premium') !== 'yes') {
           btn.textContent = 'Premium'; btn.disabled = true;

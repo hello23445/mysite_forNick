@@ -138,17 +138,17 @@
 
             <div class="glass p-5 rounded-2xl flex-shrink-0">
                 <h3 class="text-[10px] font-bold text-blue-400 mb-3 uppercase tracking-widest">3. Device Model</h3>
-                <div class="device-scroll grid grid-cols-1 gap-1" id="deviceList"></div>
+                <input id="deviceSearch" type="search" placeholder="Search device model" class="w-full mb-2 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white"><div class="grid grid-cols-2 gap-2 mb-2"><select id="deviceTypeFilter" class="px-2 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white"><option value="all">All devices</option><option value="smartphone">Smartphones</option><option value="foldable">Foldable devices</option></select><select id="deviceBrandFilter" class="px-2 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white"><option value="all">All manufacturers</option></select></div><div class="device-scroll grid grid-cols-1 gap-1" id="deviceList"></div>
             </div>
 
             <div class="glass p-5 rounded-2xl flex-shrink-0">
                 <h3 class="text-[10px] font-bold text-blue-400 mb-3 uppercase tracking-widest">4. Body Color</h3>
-                <div class="flex flex-wrap gap-2 items-center" id="colorPalette"></div>
+                <div id="mockupBodyColorBanner" class="mockup-color-banner"><span class="mockup-color-swatch" style="background:#1c1c1e"></span><strong>Midnight</strong><code>#1C1C1E</code></div><div class="flex flex-wrap gap-2 items-center" id="colorPalette"></div>
             </div>
 
                         <div class="glass p-5 rounded-2xl flex-shrink-0">
                 <h3 class="text-[10px] font-bold text-blue-400 mb-3 uppercase tracking-widest">5. Background Color</h3>
-                <div class="flex flex-wrap gap-2 items-center" id="mockupBackgroundPalette"></div>
+                <div id="mockupBackgroundColorBanner" class="mockup-color-banner"><span class="mockup-color-swatch" style="background:#0b0f19"></span><strong>Dark background</strong><code>#0B0F19</code></div><div class="flex flex-wrap gap-2 items-center" id="mockupBackgroundPalette"></div>
             </div>
 
             <div class="glass p-5 rounded-2xl flex-shrink-0">
@@ -415,6 +415,7 @@
             }
             
             const btn = document.createElement('button');
+            btn.dataset.deviceName=name; btn.dataset.deviceBrand=category; btn.dataset.deviceType=/fold|flip|duo/i.test(name)?'foldable':'smartphone';
             if (isDevicePremium) {
                 btn.className = "w-full text-left px-3 py-1.5 rounded-lg text-[10px] text-slate-500 border border-slate-700/50 hover:border-slate-600 transition-all opacity-65 cursor-not-allowed flex items-center justify-between";
                 btn.disabled = true;
@@ -500,6 +501,10 @@
             container.appendChild(btn);
         });
         
+        const brandFilter=document.getElementById('deviceBrandFilter');
+        Array.from(new Set(Object.values(devices).map(function(d){return d.category;}))).sort().forEach(function(brand){var option=document.createElement('option');option.value=brand;option.textContent=brand;brandFilter.appendChild(option);});
+        function filterDevices(){var q=document.getElementById('deviceSearch').value.toLowerCase().trim(),type=document.getElementById('deviceTypeFilter').value,brand=brandFilter.value;document.querySelectorAll('#deviceList button').forEach(function(b){b.hidden=!(b.dataset.deviceName.toLowerCase().includes(q)&&(type==='all'||b.dataset.deviceType===type)&&(brand==='all'||b.dataset.deviceBrand===brand));});var header=null,visible=false;Array.from(document.getElementById('deviceList').children).forEach(function(el){if(el.tagName!=='BUTTON'){if(header)header.hidden=!visible;header=el;visible=false;}else if(!el.hidden)visible=true;});if(header)header.hidden=!visible;}
+        ['deviceSearch','deviceTypeFilter','deviceBrandFilter'].forEach(function(id){document.getElementById(id).addEventListener(id==='deviceSearch'?'input':'change',filterDevices);});filterDevices();
         const firstBtn = document.querySelector('#deviceList button');
         if (firstBtn) firstBtn.click();
 
@@ -892,7 +897,7 @@
         remove: 'Удалить',
         selected: 'Выбрано',
         shareTitle: 'Мой мокап',
-        shareError: 'Не удалось поделиться файлами.'
+        shareError: 'Не удалось поделиться файлами.', sortManual:'Порядок загрузки',sortNewest:'Сначала новые',sortOldest:'Сначала старые',sortName:'По названию',sortSize:'По размеру',applyAll:'ВСЕ — ПРИМЕНИТЬ ПАРАМЕТРЫ',resetAll:'ОЧИСТИТЬ ВСЕ ПАРАМЕТРЫ',deleteAll:'УДАЛИТЬ ВСЕ ФАЙЛЫ',confirmReset:'Сбросить параметры всех загруженных материалов?',confirmDelete:'Удалить все загруженные файлы?',
     } : {
         library: '2. Uploaded media',
         empty: 'Your uploaded photos or videos will appear here',
@@ -917,7 +922,7 @@
         remove: 'Remove',
         selected: 'Selected',
         shareTitle: 'My Mockup',
-        shareError: 'Could not share the files.'
+        shareError: 'Could not share the files.', sortManual:'Upload order',sortNewest:'Newest first',sortOldest:'Oldest first',sortName:'By name',sortSize:'By size',applyAll:'ALL — APPLY SETTINGS',resetAll:'RESET ALL SETTINGS',deleteAll:'DELETE ALL FILES',confirmReset:'Reset settings for all uploaded media?',confirmDelete:'Delete all uploaded files?',
     };
 
     const contentUpload = document.getElementById('contentUpload');
@@ -986,6 +991,7 @@
             type: item.type,
             size: item.size,
             createdAt: item.createdAt,
+            orderIndex: item.orderIndex,
             settings: item.settings || null
         };
     }
@@ -1038,7 +1044,7 @@
 
     const styleElement = document.createElement('style');
     styleElement.textContent =
-        '.mockup-library-card{margin-top:0}' +
+        '.mockup-library-card{margin-top:0}' + '.mockup-color-banner{display:flex;align-items:center;gap:8px;padding:7px 9px;margin-bottom:8px;border-radius:9px;background:#101a2b;border:1px solid #334155;font-size:10px}' + '.mockup-color-swatch{width:16px;height:16px;border-radius:50%;border:1px solid #94a3b8}' + '.mockup-action-btn{width:100%;padding:10px 8px;margin:6px 0;border-radius:12px;background:#172337;border:1px solid rgba(96,165,250,.4);color:#bfdbfe;font-size:10px;font-weight:800}' + '.mockup-action-btn.danger{background:#35151c;color:#fecaca;border-color:#7f1d1d}' +
         '.mockup-library-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}' +
         '.mockup-library-nav{display:flex;gap:6px;flex-shrink:0}' +
         '.mockup-library-nav button{width:28px;height:28px;border-radius:8px;background:#172337;border:1px solid #334155;color:#dbeafe}' +
@@ -1060,15 +1066,11 @@
     const libraryCard = document.createElement('section');
     libraryCard.className = 'glass p-5 rounded-2xl flex-shrink-0 mockup-library-card';
     libraryCard.innerHTML =
-        '<div class="mockup-library-head">' +
-            '<h3 class="text-[10px] font-bold text-blue-400 uppercase tracking-widest">' + t.library + '</h3>' +
-            '<span id="mockupLibraryCount" class="mockup-library-count"></span>' +
-            '<div class="mockup-library-nav">' +
-                '<button type="button" id="mockupMediaPrev" aria-label="Previous">‹</button>' +
-                '<button type="button" id="mockupMediaNext" aria-label="Next">›</button>' +
-            '</div>' +
-        '</div>' +
-        '<div id="mockupMediaStrip" class="mockup-library-strip"><div class="mockup-library-empty">' + t.empty + '</div></div>';
+        '<div class="mockup-library-head"><h3 class="text-[10px] font-bold text-blue-400 uppercase tracking-widest">' + t.library + '</h3><span id="mockupLibraryCount" class="mockup-library-count"></span><div class="mockup-library-nav"><button type="button" id="mockupMediaPrev">‹</button><button type="button" id="mockupMediaNext">›</button></div></div>' +
+        '<select id="mockupMediaSort" class="w-full mb-2 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white"><option value="manual">' + t.sortManual + '</option><option value="newest">' + t.sortNewest + '</option><option value="oldest">' + t.sortOldest + '</option><option value="name">' + t.sortName + '</option><option value="size">' + t.sortSize + '</option></select>' +
+        '<button type="button" id="applyAllMockupSettings" class="mockup-action-btn" style="display:none">' + t.applyAll + '</button>' +
+        '<div id="mockupMediaStrip" class="mockup-library-strip"><div class="mockup-library-empty">' + t.empty + '</div></div>' +
+        '<div class="grid grid-cols-2 gap-2 mt-3"><button type="button" id="resetAllMockupSettings" class="mockup-action-btn">' + t.resetAll + '</button><button type="button" id="deleteAllMockupFiles" class="mockup-action-btn danger">' + t.deleteAll + '</button></div>';
     const uploadCard = dropZone.closest('.glass');
     if (uploadCard) uploadCard.after(libraryCard);
 
@@ -1087,6 +1089,43 @@
     shareAllBtn.className = 'mockup-share-all';
     shareAllBtn.style.display = 'none';
     sendBtn.after(shareAllBtn);
+    const applyAllSettingsBtn=libraryCard.querySelector('#applyAllMockupSettings');
+    const resetAllSettingsBtn=libraryCard.querySelector('#resetAllMockupSettings');
+    const deleteAllFilesBtn=libraryCard.querySelector('#deleteAllMockupFiles');
+    async function persistMockupOrder(){for(let i=0;i<mediaItems.length;i++){mediaItems[i].orderIndex=i;await dbRequest('readwrite','put',recordForStorage(mediaItems[i]));}}
+    async function moveMockupMedia(id,delta){const i=mediaItems.findIndex(x=>x.id===id),j=i+delta;if(i<0||j<0||j>=mediaItems.length)return;[mediaItems[i],mediaItems[j]]=[mediaItems[j],mediaItems[i]];await persistMockupOrder();renderLibrary();}
+    applyAllSettingsBtn.addEventListener('click',async function(){
+      if(mediaItems.length<2)return;
+      try{await saveCurrentSettings();const settings=getCurrentSettings();for(const item of mediaItems){item.settings={...settings};await dbRequest('readwrite','put',recordForStorage(item));}
+        renderLibrary();window.showMessage('Settings applied to all uploaded media.');
+      }catch(error){console.error('Apply settings to all failed:',error);window.showMessage('Could not apply settings.');}
+    });
+    resetAllSettingsBtn.addEventListener('click',async function(){
+      if(!mediaItems.length||!confirm(t.confirmReset))return;
+      const first=Array.from(document.querySelectorAll('#deviceList button')).find(b=>!b.disabled);
+      const defaults={device:first?first.textContent.trim():null,color:'#1c1c1e',backgroundColor:'#0b0f19',position:defaultPositionName};
+      try{for(const item of mediaItems){item.settings={...defaults};await dbRequest('readwrite','put',recordForStorage(item));}
+        if(currentMediaId)await selectMedia(currentMediaId,{skipSave:true});renderLibrary();
+      }catch(error){console.error('Reset all settings failed:',error);window.showMessage(t.dbError);}
+    });
+    deleteAllFilesBtn.addEventListener('click',async function(){
+      if(!mediaItems.length||!confirm(t.confirmDelete))return;
+      try{for(const item of mediaItems){await dbRequest('readwrite','delete',item.id);if(item.url)URL.revokeObjectURL(item.url);}
+        mediaItems=[];currentMediaId=null;localStorage.removeItem('mockup_active_media_id');
+        screenVideo.pause();screenVideo.removeAttribute('src');screenVideo.load();screenVideo.style.display='none';
+        screenBg.style.visibility='visible';screenBg.style.backgroundImage=defaultBackground;renderLibrary();
+      }catch(error){console.error('Delete all files failed:',error);window.showMessage(t.dbError);}
+    });
+    libraryCard.querySelector('#mockupMediaSort').addEventListener('change',async function(){
+      const mode=this.value;
+      if(mode==='newest')mediaItems.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+      else if(mode==='oldest')mediaItems.sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+      else if(mode==='name')mediaItems.sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+      else if(mode==='size')mediaItems.sort((a,b)=>(b.size||0)-(a.size||0));
+      else mediaItems.sort((a,b)=>(a.orderIndex??a.createdAt??0)-(b.orderIndex??b.createdAt??0));
+      await persistMockupOrder();renderLibrary();
+    });
+
 
     // Keep the existing model/color/position controls, but remember their current values per media item.
     const deviceButtons = Array.from(document.querySelectorAll('#deviceList button'));
@@ -1107,6 +1146,9 @@
         };
     });
 
+    function updateMockupColorBanner(id,label,hex){const el=document.getElementById(id);if(!el)return;el.querySelector('span').style.backgroundColor=hex;el.querySelector('strong').textContent=label;el.querySelector('code').textContent=String(hex).toUpperCase();}
+    document.getElementById('colorPalette').addEventListener('click',function(e){const b=e.target.closest('button');if(!b)return;const hex=b.dataset.mockupColor||b.style.backgroundColor;const item=colors.find(c=>c.hex.toLowerCase()===String(hex).toLowerCase());updateMockupColorBanner('mockupBodyColorBanner',item?(lang==='ru'?item.nameRu:item.name):(lang==='ru'?'Пользовательский цвет':'Custom color'),hex);});
+    document.getElementById('mockupBackgroundPalette').addEventListener('click',function(e){const b=e.target.closest('button');if(!b)return;const hex=b.dataset.backgroundColor||b.style.backgroundColor;const item=colors.find(c=>c.hex.toLowerCase()===String(hex).toLowerCase());updateMockupColorBanner('mockupBackgroundColorBanner',item?(lang==='ru'?item.nameRu:item.name):(lang==='ru'?'Пользовательский цвет':'Custom color'),hex);});
     const colorButtons = Array.from(document.querySelectorAll('#colorPalette button'));
     colorButtons.forEach(function (button, index) {
         if (colors[index]) button.dataset.mockupColor = colors[index].hex;
@@ -1179,6 +1221,8 @@
         mediaStrip.innerHTML = '';
         const limit = getLimit();
         mediaCount.textContent = t.count + ': ' + mediaItems.length + '/' + limit;
+        applyAllSettingsBtn.style.display=mediaItems.length>1?'block':'none';
+        resetAllSettingsBtn.disabled=deleteAllFilesBtn.disabled=!mediaItems.length;
         if (!mediaItems.length) {
             const empty = document.createElement('div');
             empty.className = 'mockup-library-empty';
@@ -1237,9 +1281,10 @@
                 removeMedia(item.id);
             });
 
-            wrapper.appendChild(select);
-            wrapper.appendChild(remove);
-            mediaStrip.appendChild(wrapper);
+            const order=document.createElement('div');order.className='mockup-library-order';
+            const left=document.createElement('button');left.type='button';left.textContent='‹';left.title=t.moveUp||'Move left';left.disabled=mediaItems.indexOf(item)===0;left.addEventListener('click',function(e){e.stopPropagation();moveMockupMedia(item.id,-1);});
+            const right=document.createElement('button');right.type='button';right.textContent='›';right.title=t.moveDown||'Move right';right.disabled=mediaItems.indexOf(item)===mediaItems.length-1;right.addEventListener('click',function(e){e.stopPropagation();moveMockupMedia(item.id,1);});
+            order.append(left,right);wrapper.appendChild(select);wrapper.appendChild(remove);wrapper.appendChild(order);mediaStrip.appendChild(wrapper);
         });
         updateShareButtons();
     }
@@ -1905,7 +1950,7 @@
             })) {
                 await dbRequest('readwrite', 'delete', expiredRecord.id);
             }
-            mediaItems = records.sort(function (a, b) { return (a.createdAt || 0) - (b.createdAt || 0); })
+            mediaItems = records.sort(function (a, b) { return (a.orderIndex ?? a.createdAt ?? 0) - (b.orderIndex ?? b.createdAt ?? 0); })
                 .map(function (record) {
                     return {
                         id: record.id,
@@ -1914,6 +1959,7 @@
                         type: record.type,
                         size: record.size,
                         createdAt: record.createdAt,
+                        orderIndex: record.orderIndex,
                         settings: record.settings || null,
                         url: URL.createObjectURL(record.blob)
                     };
