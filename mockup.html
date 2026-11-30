@@ -986,6 +986,7 @@
             type: item.type,
             size: item.size,
             createdAt: item.createdAt,
+            orderIndex: item.orderIndex,
             settings: item.settings || null
         };
     }
@@ -1083,6 +1084,43 @@
     shareAllBtn.className = 'mockup-share-all';
     shareAllBtn.style.display = 'none';
     sendBtn.after(shareAllBtn);
+    const applyAllSettingsBtn=libraryCard.querySelector('#applyAllMockupSettings');
+    const resetAllSettingsBtn=libraryCard.querySelector('#resetAllMockupSettings');
+    const deleteAllFilesBtn=libraryCard.querySelector('#deleteAllMockupFiles');
+    async function persistMockupOrder(){for(let i=0;i<mediaItems.length;i++){mediaItems[i].orderIndex=i;await dbRequest('readwrite','put',recordForStorage(mediaItems[i]));}}
+    async function moveMockupMedia(id,delta){const i=mediaItems.findIndex(x=>x.id===id),j=i+delta;if(i<0||j<0||j>=mediaItems.length)return;[mediaItems[i],mediaItems[j]]=[mediaItems[j],mediaItems[i]];await persistMockupOrder();renderLibrary();}
+    applyAllSettingsBtn.addEventListener('click',async function(){
+      if(mediaItems.length<2)return;
+      try{await saveCurrentSettings();const settings=getCurrentSettings();for(const item of mediaItems){item.settings={...settings};await dbRequest('readwrite','put',recordForStorage(item));}
+        renderLibrary();window.showMessage('Параметры применены ко всем загруженным материалам.');
+      }catch(error){console.error('Apply settings to all failed:',error);window.showMessage('Не удалось применить параметры.');}
+    });
+    resetAllSettingsBtn.addEventListener('click',async function(){
+      if(!mediaItems.length||!confirm(t.confirmReset))return;
+      const first=Array.from(document.querySelectorAll('#deviceList button')).find(b=>!b.disabled);
+      const defaults={device:first?first.textContent.trim():null,color:'#1c1c1e',backgroundColor:'#0b0f19',position:defaultPositionName};
+      try{for(const item of mediaItems){item.settings={...defaults};await dbRequest('readwrite','put',recordForStorage(item));}
+        if(currentMediaId)await selectMedia(currentMediaId,{skipSave:true});renderLibrary();
+      }catch(error){console.error('Reset all settings failed:',error);window.showMessage(t.dbError);}
+    });
+    deleteAllFilesBtn.addEventListener('click',async function(){
+      if(!mediaItems.length||!confirm(t.confirmDelete))return;
+      try{for(const item of mediaItems){await dbRequest('readwrite','delete',item.id);if(item.url)URL.revokeObjectURL(item.url);}
+        mediaItems=[];currentMediaId=null;localStorage.removeItem('mockup_active_media_id');
+        screenVideo.pause();screenVideo.removeAttribute('src');screenVideo.load();screenVideo.style.display='none';
+        screenBg.style.visibility='visible';screenBg.style.backgroundImage=defaultBackground;renderLibrary();
+      }catch(error){console.error('Delete all files failed:',error);window.showMessage(t.dbError);}
+    });
+    libraryCard.querySelector('#mockupMediaSort').addEventListener('change',async function(){
+      const mode=this.value;
+      if(mode==='newest')mediaItems.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+      else if(mode==='oldest')mediaItems.sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+      else if(mode==='name')mediaItems.sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+      else if(mode==='size')mediaItems.sort((a,b)=>(b.size||0)-(a.size||0));
+      else mediaItems.sort((a,b)=>(a.orderIndex??a.createdAt??0)-(b.orderIndex??b.createdAt??0));
+      await persistMockupOrder();renderLibrary();
+    });
+
 
     // Keep the existing model/color/position controls, but remember their current values per media item.
     const deviceButtons = Array.from(document.querySelectorAll('#deviceList button'));
@@ -1175,6 +1213,8 @@
         mediaStrip.innerHTML = '';
         const limit = getLimit();
         mediaCount.textContent = t.count + ': ' + mediaItems.length + '/' + limit;
+        applyAllSettingsBtn.style.display=mediaItems.length>1?'block':'none';
+        resetAllSettingsBtn.disabled=deleteAllFilesBtn.disabled=!mediaItems.length;
         if (!mediaItems.length) {
             const empty = document.createElement('div');
             empty.className = 'mockup-library-empty';
@@ -1233,9 +1273,10 @@
                 removeMedia(item.id);
             });
 
-            wrapper.appendChild(select);
-            wrapper.appendChild(remove);
-            mediaStrip.appendChild(wrapper);
+            const order=document.createElement('div');order.className='mockup-library-order';
+            const left=document.createElement('button');left.type='button';left.textContent='‹';left.title=t.moveUp||'Move left';left.disabled=mediaItems.indexOf(item)===0;left.addEventListener('click',function(e){e.stopPropagation();moveMockupMedia(item.id,-1);});
+            const right=document.createElement('button');right.type='button';right.textContent='›';right.title=t.moveDown||'Move right';right.disabled=mediaItems.indexOf(item)===mediaItems.length-1;right.addEventListener('click',function(e){e.stopPropagation();moveMockupMedia(item.id,1);});
+            order.append(left,right);wrapper.appendChild(select);wrapper.appendChild(remove);wrapper.appendChild(order);mediaStrip.appendChild(wrapper);
         });
         updateShareButtons();
     }
@@ -1901,7 +1942,7 @@
             })) {
                 await dbRequest('readwrite', 'delete', expiredRecord.id);
             }
-            mediaItems = records.sort(function (a, b) { return (a.createdAt || 0) - (b.createdAt || 0); })
+            mediaItems = records.sort(function (a, b) { return (a.orderIndex ?? a.createdAt ?? 0) - (b.orderIndex ?? b.createdAt ?? 0); })
                 .map(function (record) {
                     return {
                         id: record.id,
@@ -1910,6 +1951,7 @@
                         type: record.type,
                         size: record.size,
                         createdAt: record.createdAt,
+                        orderIndex: record.orderIndex,
                         settings: record.settings || null,
                         url: URL.createObjectURL(record.blob)
                     };
