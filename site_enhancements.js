@@ -19,6 +19,9 @@
     clearAll: ru ? 'Удалить все файлы' : 'Delete all files',
     resetSettings: ru ? 'Очистить все параметры' : 'Clear all settings',
     confirmFiles: ru ? 'Удалить все загруженные файлы? Это действие нельзя отменить.' : 'Delete all uploaded files? This cannot be undone.',
+    confirmAction: ru ? 'Подтвердить' : 'Confirm',
+    cancelAction: ru ? 'Отмена' : 'Cancel',
+    confirmTitle: ru ? 'Подтверждение действия' : 'Confirm action',
     confirmSettings: ru ? 'Сбросить параметры всех загруженных материалов?' : 'Reset settings for all uploaded media?',
     up: ru ? 'Вверх' : 'Move up',
     down: ru ? 'Вниз' : 'Move down',
@@ -42,6 +45,14 @@
     dateNew: ru ? 'По дате (от нового к старому)' : 'Date (newest first)',
     dateOld: ru ? 'По дате (от старого к новому)' : 'Date (oldest first)'
   };
+
+  function confirmWithModal(message) {
+    if (typeof window.createModal !== 'function') return Promise.resolve(false);
+    return window.createModal(labels.confirmTitle, message, [
+      { label: labels.cancelAction, value: false },
+      { label: labels.confirmAction, value: true, primary: true }
+    ]).then(function (value) { return value === true; });
+  }
 
   function addStyle(css) {
     const style = document.createElement('style');
@@ -339,56 +350,53 @@
 
     document.getElementById('siteApplyAll').addEventListener('click', async function () {
       const activeId = localStorage.getItem('mockup_active_media_id');
-      if (!activeId) { alert(ru ? 'Сначала выберите загруженный файл.' : 'Select an uploaded file first.'); return; }
+      if (!activeId) {
+        if (typeof window.showMessage === 'function') window.showMessage(ru ? 'Сначала выберите загруженный файл.' : 'Select an uploaded file first.');
+        return;
+      }
       const enabling = !window.__mockupApplyToAll;
-      window.__mockupApplyToAll = enabling;
-      syncAllModeButton();
       if (!enabling) {
+        window.__mockupApplyToAll = false;
+        syncAllModeButton();
         showAllModeBanner(ru ? 'Режим «ВСЕ ФАЙЛЫ» выключен.' : 'ALL FILES mode is off.');
         return;
       }
+      window.__mockupApplyToAll = true;
+      syncAllModeButton();
       try {
-        const records = await mockupDbAction('all');
-        const active = (records || []).find(function (item) { return item.id === activeId; });
-        if (active && active.settings) {
-          for (const record of records) {
-            record.settings = Object.assign({}, active.settings);
-            await mockupDbAction('put', record);
-            const inMemory = mediaItems.find(function (item) { return item.id === record.id; });
-            if (inMemory) inMemory.settings = Object.assign({}, active.settings);
-          }
-        }
-        renderLibrary();
-        syncAllModeButton();
+        const saved = await new Promise(function (resolve) {
+          window.dispatchEvent(new CustomEvent('mockup:apply-current-settings-to-all', { detail: { resolve: resolve } }));
+        });
+        if (saved !== true) throw new Error('Could not persist current settings to all media');
         showAllModeBanner(ru
           ? 'Пока стоит «ВСЕ», выбранные параметры будут применяться ко всем загруженным материалам.'
           : 'While “ALL FILES” is selected, any settings you choose will be applied to all uploaded materials.');
       } catch (error) {
         window.__mockupApplyToAll = false;
         syncAllModeButton();
-        console.error(error);
-        alert(ru ? 'Не удалось включить режим «ВСЕ ФАЙЛЫ».' : 'Could not enable ALL FILES mode.');
+        console.error('Could not enable ALL FILES mode:', error);
+        if (typeof window.showMessage === 'function') window.showMessage(ru ? 'Не удалось сохранить параметры для всех файлов. Попробуйте ещё раз.' : 'Could not save settings for all files. Please try again.');
       }
     });
     syncAllModeButton();
 
     document.getElementById('siteClearMockupSettings').addEventListener('click', async function () {
-      if (!confirm(labels.confirmSettings)) return;
+      if (!await confirmWithModal(labels.confirmSettings)) return;
       try {
         const records = await mockupDbAction('all');
         for (const record of records || []) { record.settings = null; await mockupDbAction('put', record); }
         location.reload();
-      } catch (error) { console.error(error); alert(ru ? 'Не удалось очистить параметры.' : 'Could not reset settings.'); }
+      } catch (error) { console.error(error); if (typeof window.showMessage === 'function') window.showMessage(ru ? 'Не удалось очистить параметры.' : 'Could not reset settings.'); }
     });
 
     document.getElementById('siteDeleteAllMedia').addEventListener('click', async function () {
-      if (!confirm(labels.confirmFiles)) return;
+      if (!await confirmWithModal(labels.confirmFiles)) return;
       try {
         await mockupDbAction('clear');
         localStorage.removeItem('mockup_active_media_id');
         localStorage.removeItem('mockup_media_order');
         location.reload();
-      } catch (error) { console.error(error); alert(ru ? 'Не удалось удалить файлы.' : 'Could not delete files.'); }
+      } catch (error) { console.error(error); if (typeof window.showMessage === 'function') window.showMessage(ru ? 'Не удалось удалить файлы.' : 'Could not delete files.'); }
     });
 
     bindMoveButtons();
