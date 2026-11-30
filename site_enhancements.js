@@ -205,8 +205,9 @@
       '<option value="nameDesc">' + labels.nameDesc + '</option>' +
       '<option value="sizeAsc">' + labels.sizeAsc + '</option>' +
       '<option value="sizeDesc">' + labels.sizeDesc + '</option>';
-    const prev = libraryHead.querySelector('#mockupMediaPrev');
-    if (prev) libraryHead.insertBefore(sortSelect, prev);
+    const nav = libraryHead.querySelector('.mockup-library-nav');
+    if (nav) libraryHead.insertBefore(sortSelect, nav);
+    else libraryHead.appendChild(sortSelect);
     sortSelect.value = localStorage.getItem('mockup_media_sort') || 'manual';
 
     const extra = document.createElement('div');
@@ -567,8 +568,10 @@
         'body:not(.site-avatar-swapped) .preview{order:1!important}body:not(.site-avatar-swapped) .tools{order:2!important}' +
         'body.site-avatar-swapped .preview{order:1!important}body.site-avatar-swapped .tools{order:2!important}' +
         '@media(max-width:600px){body:not(.site-avatar-swapped) .container{flex-direction:column!important;width:100%;height:auto;min-height:100%;overflow:visible;}' +
-        'body:not(.site-avatar-swapped) .preview{flex:0 0 auto;width:100%;min-height:280px;}' +
-        'body:not(.site-avatar-swapped) .tools{width:100%;max-height:none;overflow:visible;}' +
+        'body:not(.site-avatar-swapped) .container{height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;overflow:hidden!important;}' +
+        'body:not(.site-avatar-swapped){height:100dvh!important;min-height:0!important;overflow:hidden!important;align-items:stretch!important;}' +
+        'body:not(.site-avatar-swapped) .preview{flex:0 0 40vh;width:100%;min-height:180px;max-height:40vh;}' +
+        'body:not(.site-avatar-swapped) .tools{flex:1 1 auto;width:100%;height:auto!important;min-height:0!important;max-height:none!important;overflow-y:auto!important;overflow-x:hidden!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;}' +
         'body.site-avatar-swapped .container{flex-direction:row!important;width:100%;height:100%;overflow:hidden;}' +
         'body.site-avatar-swapped .preview{flex:0 0 45%;width:auto;height:auto;min-width:0;}' +
         'body.site-avatar-swapped .tools{flex:0 0 55%;width:auto;height:100%;max-height:100%;padding:8px;box-sizing:border-box;}}'
@@ -658,30 +661,19 @@
     const controls = document.querySelector('.controls');
     const figure = document.querySelector('.figure-container');
     if (!controls || !figure) return;
+    document.querySelectorAll('.site-layout-swap').forEach(function (button) {
+      if (button.closest('.controls')) button.remove();
+    });
     addStyle(
-      'body:not(.site-lego-swapped) .controls{order:1!important}body:not(.site-lego-swapped) .figure-container{order:2!important}' +
+      'body:not(.site-lego-swapped) .figure-container{order:1!important}body:not(.site-lego-swapped) .controls{order:2!important}' +
       'body.site-lego-swapped .figure-container{order:1!important}body.site-lego-swapped .controls{order:2!important}' +
-      'body.site-lego-swapped .figure-container{align-items:center!important;justify-content:center!important;text-align:center!important;}' +
-      'body.site-lego-swapped .figure-container .minifigure{margin:auto!important;}' +
-      'body.site-lego-swapped .figure-container button{margin-left:auto!important;margin-right:auto!important;}' +
-      '@media(max-width:600px){body.site-lego-swapped{flex-direction:row!important;min-height:100vh;align-items:stretch;}' +
-      'body.site-lego-swapped .figure-container{flex:0 0 44%;width:44%;min-width:0;min-height:100vh;padding:8px 2px;position:relative;}' +
-      'body.site-lego-swapped .controls{flex:0 0 56%;width:56%!important;height:100vh;max-height:100vh;min-height:100vh;overflow-y:auto;padding:8px;}}' +
+      '@media(max-width:600px){body{display:flex!important;flex-direction:column!important;min-height:100dvh!important;}' +
+      '.figure-container{order:1!important;position:relative!important;top:auto!important;width:100%!important;min-height:0!important;flex:0 0 auto!important;}' +
+      '.controls{order:2!important;width:100%!important;max-height:none!important;height:auto!important;overflow:visible!important;}}' +
       '.site-hex-input{width:100%;margin-top:4px;padding:6px;background:#111827;color:#fff;border:1px solid #64748b;border-radius:7px;font-size:12px}'
     );
-    const swap = document.createElement('button');
-    swap.type = 'button';
-    swap.className = 'button site-layout-swap';
-    swap.textContent = labels.swap;
-    swap.style.cssText = 'width:100%;margin:8px 0;padding:10px;';
-    controls.insertBefore(swap, controls.firstChild);
-    const key = 'lego_layout_swapped';
-    function apply() { document.body.classList.toggle('site-lego-swapped', localStorage.getItem(key) === 'yes'); }
-    swap.addEventListener('click', function () {
-      localStorage.setItem(key, localStorage.getItem(key) === 'yes' ? 'no' : 'yes');
-      apply();
-    });
-    apply();
+    document.body.classList.remove('site-lego-swapped');
+    localStorage.removeItem('lego_layout_swapped');
 
     Array.from(controls.querySelectorAll('input[type="color"]')).forEach(function (colorInput) {
       if (colorInput.dataset.siteHexAdded) return;
