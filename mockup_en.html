@@ -143,12 +143,12 @@
 
             <div class="glass p-5 rounded-2xl flex-shrink-0">
                 <h3 class="text-[10px] font-bold text-blue-400 mb-3 uppercase tracking-widest">4. Body Color</h3>
-                <div class="flex flex-wrap gap-2 items-center" id="colorPalette"></div>
+                <div id="mockupBodyColorBanner" class="mockup-color-banner"><span class="mockup-color-swatch" style="background:#1c1c1e"></span><strong>Midnight</strong><code>#1C1C1E</code></div><div class="flex flex-wrap gap-2 items-center" id="colorPalette"></div>
             </div>
 
                         <div class="glass p-5 rounded-2xl flex-shrink-0">
                 <h3 class="text-[10px] font-bold text-blue-400 mb-3 uppercase tracking-widest">5. Background Color</h3>
-                <div class="flex flex-wrap gap-2 items-center" id="mockupBackgroundPalette"></div>
+                <div id="mockupBackgroundColorBanner" class="mockup-color-banner"><span class="mockup-color-swatch" style="background:#0b0f19"></span><strong>Dark background</strong><code>#0B0F19</code></div><div class="flex flex-wrap gap-2 items-center" id="mockupBackgroundPalette"></div>
             </div>
 
             <div class="glass p-5 rounded-2xl flex-shrink-0">
@@ -1039,7 +1039,7 @@
 
     const styleElement = document.createElement('style');
     styleElement.textContent =
-        '.mockup-library-card{margin-top:0}' + '.mockup-action-btn{width:100%;padding:10px 8px;margin:6px 0;border-radius:12px;background:#172337;border:1px solid rgba(96,165,250,.4);color:#bfdbfe;font-size:10px;font-weight:800}' + '.mockup-action-btn.danger{background:#35151c;color:#fecaca;border-color:#7f1d1d}' +
+        '.mockup-library-card{margin-top:0}' + '.mockup-color-banner{display:flex;align-items:center;gap:8px;padding:7px 9px;margin-bottom:8px;border-radius:9px;background:#101a2b;border:1px solid #334155;font-size:10px}' + '.mockup-color-swatch{width:16px;height:16px;border-radius:50%;border:1px solid #94a3b8}' + '.mockup-action-btn{width:100%;padding:10px 8px;margin:6px 0;border-radius:12px;background:#172337;border:1px solid rgba(96,165,250,.4);color:#bfdbfe;font-size:10px;font-weight:800}' + '.mockup-action-btn.danger{background:#35151c;color:#fecaca;border-color:#7f1d1d}' +
         '.mockup-library-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}' +
         '.mockup-library-nav{display:flex;gap:6px;flex-shrink:0}' +
         '.mockup-library-nav button{width:28px;height:28px;border-radius:8px;background:#172337;border:1px solid #334155;color:#dbeafe}' +
@@ -1141,6 +1141,9 @@
         };
     });
 
+    function updateMockupColorBanner(id,label,hex){const el=document.getElementById(id);if(!el)return;el.querySelector('span').style.backgroundColor=hex;el.querySelector('strong').textContent=label;el.querySelector('code').textContent=String(hex).toUpperCase();}
+    document.getElementById('colorPalette').addEventListener('click',function(e){const b=e.target.closest('button');if(!b)return;const hex=b.dataset.mockupColor||b.style.backgroundColor;const item=colors.find(c=>c.hex.toLowerCase()===String(hex).toLowerCase());updateMockupColorBanner('mockupBodyColorBanner',item?(lang==='ru'?item.nameRu:item.name):(lang==='ru'?'Пользовательский цвет':'Custom color'),hex);});
+    document.getElementById('mockupBackgroundPalette').addEventListener('click',function(e){const b=e.target.closest('button');if(!b)return;const hex=b.dataset.backgroundColor||b.style.backgroundColor;const item=colors.find(c=>c.hex.toLowerCase()===String(hex).toLowerCase());updateMockupColorBanner('mockupBackgroundColorBanner',item?(lang==='ru'?item.nameRu:item.name):(lang==='ru'?'Пользовательский цвет':'Custom color'),hex);});
     const colorButtons = Array.from(document.querySelectorAll('#colorPalette button'));
     colorButtons.forEach(function (button, index) {
         if (colors[index]) button.dataset.mockupColor = colors[index].hex;
