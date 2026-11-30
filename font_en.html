@@ -615,10 +615,16 @@
     const hintText = document.getElementById("h3");
 
     // Update text in select options
+    let updateOptionsFrame = 0;
     function updateSelectOptions() {
-      for (let i = 0; i < fontSelect.options.length; i++) {
-        fontSelect.options[i].text = `(${fonts[i].name}) ${userTextInput.value}`;
-      }
+      if (updateOptionsFrame) cancelAnimationFrame(updateOptionsFrame);
+      updateOptionsFrame = requestAnimationFrame(() => {
+        const currentText = userTextInput.value;
+        for (let i = 0; i < fontSelect.options.length; i++) {
+          if (fonts[i]) fontSelect.options[i].text = `(${fonts[i].name}) ${currentText}`;
+        }
+        updateOptionsFrame = 0;
+      });
     }
 
     // Show arrow button if at least one character is entered
