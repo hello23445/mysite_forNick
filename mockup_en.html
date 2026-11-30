@@ -907,6 +907,9 @@
         limit: 'Upload limit reached: ',
         onlyOneType: 'Photos and videos cannot be mixed. Remove the current media before uploading another type.',
         mixedBatch: 'You can upload only photos or only videos at a time.',
+        choosePhotos:  'Upload only photos',
+        chooseVideos:  'Upload only videos',
+        chooseFileTypeTitle:  'Choose file type',
         unsupported: 'Only photos and videos are supported.',
         duration: 'Video duration must be between 3 and 120 seconds.',
         videoSize: 'Maximum video size: 2 GB. With Premium: 4 GB.',
@@ -1018,8 +1021,15 @@
             }
         } catch (error) {
             console.error('Could not save mockup settings:', error);
+            return false;
         }
+        return true;
     }
+
+    window.addEventListener('mockup:apply-current-settings-to-all', async function (event) {
+        const success = await saveCurrentSettings();
+        if (event.detail && typeof event.detail.resolve === 'function') event.detail.resolve(success);
+    });
 
     function syncVideoLayout() {
         if (!screenBg || !screenVideo) return;
@@ -1379,7 +1389,13 @@
             return;
         }
         if (new Set(kinds).size > 1) {
-            window.showMessage(t.mixedBatch);
+            const choice = await window.createModal(t.chooseFileTypeTitle, t.mixedBatch, [
+                { label: t.choosePhotos, value: 'photos', primary: true },
+                { label: t.chooseVideos, value: 'videos' },
+                { label: lang === 'ru' ? 'Отмена' : 'Cancel', value: 'cancel' }
+            ]);
+            if (choice === 'photos') return processFiles(files.filter(function (file) { return getKind(file) === 'image'; }));
+            if (choice === 'videos') return processFiles(files.filter(function (file) { return getKind(file) === 'video'; }));
             return;
         }
         const incomingKind = kinds[0];
