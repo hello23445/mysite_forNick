@@ -221,7 +221,7 @@
     allModeBanner.className = 'site-all-banner';
     allModeBanner.id = 'siteAllModeBanner';
     allModeBanner.setAttribute('role','status');
-    allModeBanner.textContent = "Пока стоит «ВСЕ», выбранные параметры будут применяться ко всем загруженным материалам.";
+    allModeBanner.textContent = ru ? "Пока стоит «ВСЕ», выбранные параметры будут применяться ко всем загруженным материалам." : "While “ALL FILES” is selected, any settings you choose will be applied to all uploaded materials.";
     extra.insertAdjacentElement('afterend', allModeBanner);
     window.__mockupApplyToAll = false;
     let allModeBannerTimer = null;
