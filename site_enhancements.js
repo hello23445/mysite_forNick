@@ -104,6 +104,14 @@
       '.site-library-extra button.danger{background:#4c1d1d;border-color:#7f1d1d;color:#fee2e2}' +
       '.site-library-extra button.site-all-active{background:#1d4ed8;border-color:#60a5fa;color:#fff;box-shadow:0 0 0 2px rgba(96,165,250,.2)}' +
       '.site-all-banner{display:none;margin-top:8px;padding:10px 12px;border:1px solid rgba(96,165,250,.55);border-radius:10px;background:rgba(30,58,138,.25);color:#bfdbfe;font-size:11px;line-height:1.45}' +
+      '.mockup-library-card{padding:10px!important;border-radius:14px!important;min-width:0;overflow:hidden}' +
+      '.mockup-library-head{gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:7px}' +
+      '.mockup-library-strip{gap:7px;padding:2px 1px 6px;min-height:68px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}' +
+      '.mockup-library-item,.mockup-library-select{width:62px;height:62px;flex:0 0 62px}' +
+      '.mockup-library-select{border-radius:10px;contain:layout paint}' +
+      '.mockup-library-select img,.mockup-library-select video{object-fit:cover;pointer-events:none}' +
+      '.mockup-library-kind{font-size:7px;padding:2px 4px}' +
+      '.mockup-library-remove{width:19px;height:19px;line-height:17px;font-size:13px}' +
       '.site-device-heading-hidden{display:none!important}');
 
     ['colorPalette', 'mockupBackgroundPalette'].forEach(function (paletteId) {
@@ -939,7 +947,7 @@
     enhanceQr();
     enhanceColorPicker();
     enhanceFont();
-    enhanceDecemberTasks();
+    // December reward multiplier removed: future claims use the base reward values.
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run, { once: true });
