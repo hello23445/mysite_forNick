@@ -713,19 +713,28 @@
     (function rollbackDecemberCalendarRewardsOnce() {
       const migrationKey = 'december_2026_calendar_rewards_rollback_v1';
       if (localStorage.getItem(migrationKey) === 'done') return;
-      const start = String(localStorage.getItem('rewardsStart') || '');
-      if (!/^2026-12-/.test(start)) return;
+      const startValue = String(localStorage.getItem('rewardsStart') || '');
+      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(startValue);
+      if (!match) return;
+      const cycleStart = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
       let claimed = [];
       try { claimed = JSON.parse(localStorage.getItem('claimedDays') || '[]'); } catch (_) {}
-      const amount = claimed.reduce((sum, index) => {
-        if (Number.isInteger(index) && index >= 0 && index < 30) return sum + (Number(DAILY_REWARDS[index]) || 0);
-        return sum;
-      }, 0);
-      if (amount > 0) {
+      const rollbackIndexes = [];
+      let amount = 0;
+      claimed.forEach(index => {
+        if (!Number.isInteger(index) || index < 0 || index >= 30) return;
+        const rewardDate = new Date(cycleStart);
+        rewardDate.setDate(rewardDate.getDate() + index);
+        if (rewardDate.getFullYear() === 2026 && rewardDate.getMonth() === 11) {
+          rollbackIndexes.push(index);
+          amount += Number(DAILY_REWARDS[index]) || 0;
+        }
+      });
+      if (rollbackIndexes.length) {
         const balance = Number(localStorage.getItem('coins') || 0);
         localStorage.setItem('coins', String(Math.max(0, balance - amount)));
+        localStorage.setItem('claimedDays', JSON.stringify(claimed.filter(index => !rollbackIndexes.includes(index))));
       }
-      localStorage.setItem('claimedDays', JSON.stringify([]));
       localStorage.setItem(migrationKey, 'done');
     })();
     const coinsDisplay = document.getElementById('coinsDisplay');
