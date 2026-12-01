@@ -335,6 +335,8 @@
     const screen1 = document.getElementById("screen1");
     const screen2 = document.getElementById("screen2");
     const descriptionInput = document.getElementById("description");
+    const asciiIsPremium = localStorage.getItem("premium") === "yes";
+    descriptionInput.maxLength = asciiIsPremium ? 1000 : 500;
     const nextBtn = document.getElementById("nextBtn");
     const randomBtn = document.getElementById("randomBtn");
     const variantsBtn = document.getElementById("variantsBtn");
