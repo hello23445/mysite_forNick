@@ -432,6 +432,9 @@
                 const cancelBtn = document.getElementById('input-modal-cancel');
                 const inputField = document.getElementById('input-modal-input');
                 
+                const modalLang = (localStorage.getItem('lang') || document.documentElement.lang || 'en').toLowerCase();
+                okBtn.textContent = modalLang.startsWith('ru') ? 'Подтвердить' : 'OK';
+                cancelBtn.textContent = modalLang.startsWith('ru') ? 'Отмена' : 'Cancel';
                 okBtn.addEventListener('click', () => {
                     inputModal.classList.remove('show');
                     resolve(inputField.value);

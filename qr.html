@@ -1451,6 +1451,7 @@
             });
             e.target.classList.add("selected");
             setSelectedBorder(e.target);
+            updateQrColorBanner(paletteId, e.target.dataset.color);
             if (qrCodeInstance) {
               document.getElementById("qrcode").innerHTML = "";
               const size = parseInt(document.getElementById("qrSize").value);
