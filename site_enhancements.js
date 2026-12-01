@@ -850,7 +850,7 @@
     const share = document.createElement('button');
     share.type = 'button'; share.id = 'siteShareColor'; share.title = labels.share; share.setAttribute('aria-label', labels.share);
     share.innerHTML = '<i class="fa-solid fa-share-from-square"></i>';
-    share.style.cssText = 'margin-right:7px;padding:8px 10px;border:0!important;background:transparent!important;box-shadow:none!important;color:inherit;cursor:pointer;';
+    share.style.cssText = 'margin-right:7px;padding:8px 10px;border:0!important;border-radius:6px;background:transparent!important;box-shadow:none!important;color:var(--picker-action-color,#fff);font-size:1.5em;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;';
     copy.parentNode.insertBefore(share, copy);
     share.addEventListener('click', function () {
       const color = (hex.value || '').trim();
