@@ -136,7 +136,8 @@
             const style = document.createElement('style');
             style.textContent = `#__bw_confirm_modal{position:fixed;left:0;top:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.6);z-index:100001}#__bw_confirm_modal .c{background:#fff;color:#000;padding:18px;border-radius:8px;max-width:90%;text-align:center}#__bw_confirm_modal .buttons{display:flex;gap:8px;justify-content:center;margin-top:12px}`;
             document.head.appendChild(style);
-            modal = document.createElement('div'); modal.id='__bw_confirm_modal'; modal.innerHTML = '<div class="c"><div id="__bw_confirm_msg"></div><div class="buttons"><button id="__bw_confirm_ok">OK</button><button id="__bw_confirm_cancel">Cancel</button></div></div>';
+            const isRussian = ((document.documentElement.lang || localStorage.getItem('lang') || 'en').toLowerCase().startsWith('ru'));
+            modal = document.createElement('div'); modal.id='__bw_confirm_modal'; modal.innerHTML = `<div class="c"><div id="__bw_confirm_msg"></div><div class="buttons"><button id="__bw_confirm_ok">${isRussian ? 'Подтвердить' : 'OK'}</button><button id="__bw_confirm_cancel">${isRussian ? 'Отмена' : 'Cancel'}</button></div></div>`;
             document.body.appendChild(modal);
             document.getElementById('__bw_confirm_ok').addEventListener('click', ()=>{ modal.style.display='none'; resolve(true); });
             document.getElementById('__bw_confirm_cancel').addEventListener('click', ()=>{ modal.style.display='none'; resolve(false); });
