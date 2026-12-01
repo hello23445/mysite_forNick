@@ -1274,7 +1274,7 @@
       return n.toLocaleString('ru-RU');
     }
     function updateCharCount() {
-      document.getElementById('charCount').textContent = formatNumber(textInput.value.length) + "/" + formatNumber(10000);
+      document.getElementById('charCount').textContent = formatNumber(textInput.value.length) + "/" + formatNumber(avatarTextLimit);
     }
     /* ========= Text input validation for bad words ========= */
     textInput.addEventListener('blur', () => {
