@@ -353,7 +353,7 @@
       
       <div id="urlForm" class="input-group">
         <div class="input-group-flex">
-          <input type="text" id="urlInput" placeholder="Введите ссылку или @username">
+          <input type="text" id="urlInput" maxlength="500" placeholder="Введите ссылку или @username">
           <button type="button" class="info-button" onclick="showFieldInfo('url')">?</button>
         </div>
       </div>
@@ -1525,5 +1525,9 @@
   </script>
 <script src="apply_app_view.js"></script>
 <script src="site_enhancements.js"></script>
+
+<script>
+(function(){const field=document.getElementById('urlInput');if(field){field.maxLength=localStorage.getItem('premium')==='yes'?500:250;}})();
+</script>
 </body>
 </html>
