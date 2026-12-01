@@ -184,7 +184,7 @@
   </div>
   <script>
     /* ----------------------
-       1. Инициализация наград: 29-й = 10 000, 30-й = 50 000
+       1. Инициализация наград: 29-й = 10 000, 30-й = 50 000, 31-й = Premium на 3 дня
        ----------------------*/
     let DAILY_REWARDS = JSON.parse(localStorage.getItem('dailyRewards') || 'null');
     if (!DAILY_REWARDS) {
@@ -198,15 +198,21 @@
       }
       DAILY_REWARDS.push(10000); // 29-й день
       DAILY_REWARDS.push(50000); // 30-й день
+      DAILY_REWARDS.push(null); // 31-й день: Premium на 3 дня
+      localStorage.setItem('dailyRewards', JSON.stringify(DAILY_REWARDS));
+    }
+    if (DAILY_REWARDS.length < 31) {
+      DAILY_REWARDS = DAILY_REWARDS.slice(0, 30);
+      DAILY_REWARDS.push(null); // 31-й день: Premium на 3 дня
       localStorage.setItem('dailyRewards', JSON.stringify(DAILY_REWARDS));
     }
     /* ----------------------
-       2. Авто-сброс календаря после 30-го дня
+       2. Авто-сброс календаря после 31-го дня
        ----------------------*/
     function resetCycleIfNeeded() {
       const claimed = getClaimed();
       const todayIndex = dayIndexFromStart();
-      if (claimed.includes(29) && todayIndex >= 30) {
+      if (claimed.includes(30) && todayIndex >= 31) {
         localStorage.setItem('rewardsStart', new Date().toISOString().slice(0,10));
         localStorage.setItem('claimedDays', JSON.stringify([]));
         renderAll();
@@ -704,6 +710,24 @@
     if (!localStorage.getItem('coins')) localStorage.setItem('coins', '0');
     if (!localStorage.getItem('rewardsStart')) localStorage.setItem('rewardsStart', localDateKey(new Date()));
     if (!localStorage.getItem('claimedDays')) localStorage.setItem('claimedDays', JSON.stringify([]));
+    (function rollbackDecemberCalendarRewardsOnce() {
+      const migrationKey = 'december_2026_calendar_rewards_rollback_v1';
+      if (localStorage.getItem(migrationKey) === 'done') return;
+      const start = String(localStorage.getItem('rewardsStart') || '');
+      if (!/^2026-12-/.test(start)) return;
+      let claimed = [];
+      try { claimed = JSON.parse(localStorage.getItem('claimedDays') || '[]'); } catch (_) {}
+      const amount = claimed.reduce((sum, index) => {
+        if (Number.isInteger(index) && index >= 0 && index < 30) return sum + (Number(DAILY_REWARDS[index]) || 0);
+        return sum;
+      }, 0);
+      if (amount > 0) {
+        const balance = Number(localStorage.getItem('coins') || 0);
+        localStorage.setItem('coins', String(Math.max(0, balance - amount)));
+      }
+      localStorage.setItem('claimedDays', JSON.stringify([]));
+      localStorage.setItem(migrationKey, 'done');
+    })();
     const coinsDisplay = document.getElementById('coinsDisplay');
     const calendarEl = document.getElementById('calendar');
     const tasksList = document.getElementById('tasksList');
@@ -784,12 +808,13 @@
       const claimed = getClaimed();
       const todayIndex = dayIndexFromStart();
       const now = new Date();
-      for (let i = 0; i < 30; i++) {
+      for (let i = 0; i < 31; i++) {
         const day = document.createElement('div');
         day.className = 'day';
         if (claimed.includes(i)) day.classList.add('claimed');
         if (i === todayIndex) day.classList.add('today');
-        day.innerHTML = `<div><div class="num">День ${i+1}</div><div class="reward">${DAILY_REWARDS[i]}🪙</div></div>`;
+        const isPremiumReward = i === 30;
+        day.innerHTML = `<div><div class="num">День ${i+1}</div><div class="reward">${isPremiumReward ? 'Premium · 3 дня' : `${DAILY_REWARDS[i]}🪙`}</div></div>`;
         const btn = document.createElement('button');
         if (claimed.includes(i)) {
           btn.textContent = 'Получено'; btn.disabled = true; btn.style.opacity = 0.6;
@@ -870,7 +895,7 @@
     }
     function renderProgress() {
       const claimed = getClaimed().length;
-      progressBar.style.width = Math.round((claimed / 30) * 100) + '%';
+      progressBar.style.width = Math.round((claimed / 31) * 100) + '%';
       collectedCountEl.textContent = claimed;
       currentDayLabel.textContent = `День ${dayIndexFromStart() + 1}`;
     }
