@@ -65,7 +65,7 @@
       border: none;
       cursor: pointer;
       font-size: 1.5em;
-      color: #fff;
+      color: var(--picker-action-color, #fff);
       touch-action: manipulation;
     }
 
@@ -292,6 +292,9 @@
       }
       hexInput.value = value;
       document.body.style.background = value;
+      // Keep action icons readable against the currently selected color.
+      const luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+      document.documentElement.style.setProperty('--picker-action-color', luminance > 0.55 ? '#000' : '#fff');
     }
 
     function drawHuePointer() {
