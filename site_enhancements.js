@@ -4,6 +4,11 @@
 
   const lang = (document.documentElement.lang || localStorage.getItem('lang') || 'en').toLowerCase().startsWith('ru') ? 'ru' : 'en';
   const ru = lang === 'ru';
+  const premiumExpiry = Number(localStorage.getItem('premiumUntil') || 0);
+  if (localStorage.getItem('premium') === 'yes' && premiumExpiry && Date.now() >= premiumExpiry) {
+    localStorage.removeItem('premium');
+    localStorage.removeItem('premiumUntil');
+  }
   const premium = localStorage.getItem('premium') === 'yes';
   const DAY = 24 * 60 * 60 * 1000;
   const labels = {
