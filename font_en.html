@@ -270,7 +270,7 @@
     </button>
     <h1 id="cr1">Enter text</h1>
     <div class="input-group">
-      <input type="text" id="userText" maxlength="40" placeholder="Enter text (up to 40 characters)">
+      <input type="text" id="userText" maxlength="100" placeholder="Enter text (up to 50 characters)">
       <button id="arrowBtn" class="arrow" title="Next" style="display: none;">&#10140;</button>
     </div>
     <div id="optionsContainer" class="options-container">
@@ -291,6 +291,9 @@
        Here are collected original Google fonts, additional blocks of new Google fonts,
        as well as 6 stylized variants (Wavy, Strikethrough, Underlined, Bold, Italic, Monospace).
     */
+    const userTextLimit = localStorage.getItem("premium") === "yes" ? 100 : 50;
+    document.getElementById("userText").maxLength = userTextLimit;
+    document.getElementById("userText").placeholder = `Enter text (up to ${userTextLimit} characters)`;
     const fonts = [
       // Original list (approximately 168 fonts)
       { name: "Roboto", style: "font-family: 'Roboto', sans-serif;" },
