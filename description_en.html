@@ -169,7 +169,7 @@
     </button>
   
   <h1><b>Write example description</b></h1>
-  <textarea id="description" rows="4" placeholder="Enter description..." maxlength="200"></textarea>
+  <textarea id="description" rows="4" placeholder="Enter description..." maxlength="500"></textarea>
   <p id="descCounter" style="font-size:12px; color:#333; margin-top:4px;">0/200</p>
   <div class="inline-buttons">
     <button id="generateBtn" class="btn-green"><b>Generate</b></button>
@@ -1111,7 +1111,7 @@ const next1 = document.getElementById('next1');
 // setup maxlength based on premium and counter
 (function(){
     const isPremium = localStorage.getItem('premium') === 'yes';
-    const limit = isPremium ? 1000 : 200;
+    const limit = isPremium ? 1000 : 500;
     descriptionInput.maxLength = limit;
     function updateCounter() {
         const len = descriptionInput.value.length;
@@ -1391,7 +1391,7 @@ if (localStorage.getItem('premium') === 'yes'){
   descriptionInput.maxLength = 1000;
 }
 else{
-  descriptionInput.maxLength = 200;
+  descriptionInput.maxLength = 500;
 }
 </script>
 
