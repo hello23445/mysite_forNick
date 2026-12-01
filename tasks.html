@@ -732,9 +732,20 @@
       if (index < today) return localStorage.getItem('premium') === 'yes';
       return false;
     }
+    function activateThreeDayPremium() {
+      const now = Date.now();
+      const existingExpiry = Number(localStorage.getItem('premiumUntil') || 0);
+      const isPermanentPremium = localStorage.getItem('premium') === 'yes' && !existingExpiry;
+      if (!isPermanentPremium) {
+        const base = Math.max(now, existingExpiry);
+        localStorage.setItem('premiumUntil', String(base + 3 * 24 * 60 * 60 * 1000));
+        localStorage.setItem('premium', 'yes');
+      }
+    }
     function claimIndex(index) {
-      if (!canClaimIndex(index)) return false;
-      setCoins(getCoins() + DAILY_REWARDS[index]);
+      if (!canClaimIndex(index) || index < 0 || index >= 31) return false;
+      if (index === 30) activateThreeDayPremium();
+      else setCoins(getCoins() + (Number(DAILY_REWARDS[index]) || 0));
       const claimed = getClaimed();
       claimed.push(index);
       setClaimed(claimed);
@@ -747,10 +758,10 @@
         return;
       }
       let total = 0;
-      for (let i = 0; i < dayIndexFromStart(); i++) {
+      for (let i = 0; i < Math.min(dayIndexFromStart(), 31); i++) {
         if (!getClaimed().includes(i)) {
-          total += DAILY_REWARDS[i];
-          claimIndex(i);
+          if (i === 30) claimIndex(i);
+          else { total += Number(DAILY_REWARDS[i]) || 0; claimIndex(i); }
         }
       }
       if (total > 0) showToast(`Получено ${total}🪙 за пропущенные дни!`, 'success');
