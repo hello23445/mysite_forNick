@@ -270,7 +270,7 @@
     </button>
     <h1 id="cr1">Введите текст</h1>
     <div class="input-group">
-      <input type="text" id="userText" maxlength="40" placeholder="Введите текст (до 40 символов)">
+      <input type="text" id="userText" maxlength="100" placeholder="Введите текст (до 50 символов)">
       <button id="arrowBtn" class="arrow" title="Далее" style="display: none;">&#10140;</button>
     </div>
     <div id="optionsContainer" class="options-container">
@@ -291,6 +291,9 @@
        Здесь собраны оригинальные Google-шрифты, дополнительные блоки новых Google-шрифтов,
        а также 6 стилизованных вариантов (Волнистый, Зачеркнутый, Подчеркнутый, Жирный, Курсив, Моноширный).
     */
+    const userTextLimit = localStorage.getItem("premium") === "yes" ? 100 : 50;
+    document.getElementById("userText").maxLength = userTextLimit;
+    document.getElementById("userText").placeholder = `Введите текст (до ${userTextLimit} символов)`;
     const fonts = [
       // Оригинальный список (примерно 168 шрифтов)
       { name: "Roboto", style: "font-family: 'Roboto', sans-serif;" },
