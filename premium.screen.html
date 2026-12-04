@@ -456,6 +456,9 @@
             inputField.placeholder = placeholderText;
             inputField.value = '';
             inputModal.classList.add('show');
+            const labels = translations[localStorage.getItem('lang') || 'en'];
+            document.getElementById('input-modal-ok').textContent = labels.okButton;
+            document.getElementById('input-modal-cancel').textContent = labels.cancelButton;
             inputField.focus();
         });
     }
@@ -496,6 +499,8 @@
         buyInfo: "You can buy it from @Clickerstart_bot",
         inputPlaceholder: "Promo Code",
         submitButton: "Submit",
+        okButton: "OK",
+        cancelButton: "Cancel",
         success: "Premium activated!",
         error: "Invalid promo code",
         premiumMessage: "You are a Premium user!"
@@ -535,6 +540,8 @@
         buyInfo: "Его можно купить у @Clickerstart_bot",
         inputPlaceholder: "Промокод",
         submitButton: "Отправить",
+        okButton: "ОК",
+        cancelButton: "Отмена",
         success: "Премиум активирован!",
         error: "Неверный промокод",
         premiumMessage: "Вы Премиум-пользователь!"
@@ -548,8 +555,10 @@
       document.querySelector('h2').textContent = trans.heading;
       document.getElementById('backToMain').textContent = trans.backButton;
 
-      const lis = document.querySelectorAll('ul li:not(:last-child)');
-      trans.items.forEach((item, i) => { if (lis[i]) lis[i].textContent = item; });
+      const list = document.querySelector('ul');
+      const action = document.getElementById('premiumAction');
+      list.querySelectorAll('li:not(#premiumAction)').forEach(li => li.remove());
+      trans.items.forEach(item => { const li=document.createElement('li'); li.textContent=item; list.insertBefore(li, action); });
 
       const modal = document.getElementById('promoModal');
       const closeModal = document.getElementById('closeModal');
