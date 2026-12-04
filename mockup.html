@@ -888,7 +888,7 @@
         chooseFileTypeTitle: 'Выберите тип файлов',
         unsupported: 'Поддерживаются только фотографии и видео.',
         duration: 'Длительность видео должна быть от 3 до 120 секунд.',
-        videoSize: 'Максимальный размер видео: 2 ГБ. С Premium — 4 ГБ.',
+        videoSize: 'Суммарный размер всех видео не должен превышать 2 ГБ. С Premium — 4 ГБ.',
         durationRead: 'Не удалось определить длительность видео.',
         dbError: 'Не удалось сохранить файлы в хранилище браузера.',
         noMedia: 'Сначала загрузите фотографию или видео.',
@@ -1380,6 +1380,26 @@
         });
     }
 
+    function setMockupFileLoader(visible) {
+        let loader = document.getElementById('mockupFilePreparing');
+        if (!loader) {
+            const style = document.createElement('style');
+            style.id = 'mockupFilePreparingStyle';
+            style.textContent = '@keyframes mockupFileSpin{to{transform:rotate(360deg)}}#mockupFilePreparing{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(2,6,23,.68);padding:20px}#mockupFilePreparing[hidden]{display:none!important}.mockup-file-loader-card{display:flex;flex-direction:column;align-items:center;gap:14px;min-width:190px;padding:24px 28px;border:1px solid rgba(148,163,184,.35);border-radius:16px;background:#172337;color:#e2e8f0;box-shadow:0 12px 40px rgba(0,0,0,.4);font-weight:600;text-align:center}.mockup-file-loader-spinner{width:38px;height:38px;border:4px solid rgba(226,232,240,.25);border-top-color:#60a5fa;border-radius:50%;animation:mockupFileSpin .8s linear infinite}';
+            document.head.appendChild(style);
+            loader = document.createElement('div');
+            loader.id = 'mockupFilePreparing';
+            loader.hidden = true;
+            loader.setAttribute('role', 'status');
+            loader.setAttribute('aria-live', 'polite');
+            loader.innerHTML = '<div class="mockup-file-loader-card"><span class="mockup-file-loader-spinner" aria-hidden="true"></span><span class="mockup-file-loader-text"></span></div>';
+            document.body.appendChild(loader);
+        }
+        const label = loader.querySelector('.mockup-file-loader-text');
+        if (label) label.textContent = "Подготовка файлов...";
+        loader.hidden = !visible;
+    }
+
     async function processFiles(fileList) {
         const files = Array.from(fileList || []);
         if (!files.length) return;
@@ -1405,15 +1425,24 @@
             return;
         }
 
-        let added = 0;
-        for (const file of files) {
-            if (incomingKind === 'video') {
-                const maxVideoSize = (localStorage.getItem('premium') === 'yes' ? 4 : 2) * 1024 * 1024 * 1024;
-                if ((file.size || 0) > maxVideoSize) {
-                    window.showMessage(t.videoSize);
-                    continue;
-                }
+        const maxVideoSize = (localStorage.getItem('premium') === 'yes' ? 4 : 2) * 1024 * 1024 * 1024;
+        if (incomingKind === 'video') {
+            const existingVideoBytes = mediaItems.reduce(function (total, item) {
+                return total + (item.type === 'video' ? Number(item.size || 0) : 0);
+            }, 0);
+            const incomingVideoBytes = files.reduce(function (total, file) {
+                return total + Number(file.size || 0);
+            }, 0);
+            if (existingVideoBytes + incomingVideoBytes > maxVideoSize) {
+                window.showMessage(t.videoSize);
+                return;
             }
+        }
+
+        let added = 0;
+        setMockupFileLoader(true);
+        try {
+        for (const file of files) {
             const currentLimit = getLimit();
             if (mediaItems.length >= currentLimit) {
                 window.showMessage(t.limit + currentLimit + (lang === 'ru' ? ' файлов.' : ' files.'));
@@ -1464,6 +1493,9 @@
             if (last) await selectMedia(last.id, { skipSave: true });
         } else if (added) {
             await saveCurrentSettings();
+        }
+        } finally {
+            setMockupFileLoader(false);
         }
     }
 
