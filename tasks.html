@@ -830,7 +830,7 @@
         } else if (i > todayIndex) {
           const future = new Date(getStartDate());
           future.setDate(future.getDate() + i);
-          btn.textContent = `Доступно ${future.toLocaleDateString('ru-RU')}`;
+          btn.textContent = `Доступно ${String(future.getDate()).padStart(2,'0')}.${String(future.getMonth()+1).padStart(2,'0')}.${future.getFullYear()}`;
           btn.disabled = true;
         } else if (i < todayIndex && localStorage.getItem('premium') !== 'yes') {
           btn.textContent = 'Premium'; btn.disabled = true;
