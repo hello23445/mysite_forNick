@@ -874,6 +874,8 @@
         library: '2. Загруженные материалы',
         empty: 'Здесь появятся загруженные фото или видео',
         count: 'Загружено',
+        totalSize: 'Общий размер',
+        preparingMockup: 'Подготовка мокапа...',
         upload: 'Перетащите фото/видео сюда или нажмите, чтобы выбрать',
         share: 'ПОДЕЛИТЬСЯ',
         sharePhoto: 'ПОДЕЛИТЬСЯ ТОЛЬКО ЭТОЙ ФОТОГРАФИЕЙ',
@@ -898,6 +900,8 @@
         library: '2. Uploaded media',
         empty: 'Your uploaded photos or videos will appear here',
         count: 'Uploaded',
+        totalSize: 'Total size',
+        preparingMockup: 'Preparing mockup...',
         upload: 'Drop photos/videos here or click to choose',
         share: 'SHARE',
         sharePhoto: 'SHARE ONLY THIS PHOTO',
@@ -1193,7 +1197,7 @@
     function renderLibrary() {
         mediaStrip.innerHTML = '';
         const limit = getLimit();
-        mediaCount.textContent = t.count + ': ' + mediaItems.length + '/' + limit;
+        mediaCount.textContent = t.count + ': ' + mediaItems.length + '/' + limit + ' · ' + t.totalSize + ': ' + formatMockupBytes(getMockupItemsSize(mediaItems));
         if (!mediaItems.length) {
             const empty = document.createElement('div');
             empty.className = 'mockup-library-empty';
@@ -1380,7 +1384,7 @@
         });
     }
 
-    function setMockupFileLoader(visible) {
+    function setMockupFileLoader(visible, customLabel) {
         let loader = document.getElementById('mockupFilePreparing');
         if (!loader) {
             const style = document.createElement('style');
@@ -1396,20 +1400,31 @@
             document.body.appendChild(loader);
         }
         const label = loader.querySelector('.mockup-file-loader-text');
-        if (label) label.textContent = "Preparing files...";
+        if (label) label.textContent = customLabel || "Preparing files...";
         loader.hidden = !visible;
     }
 
+function formatMockupBytes(bytes) {
+        const value = Number(bytes) || 0;
+        if (value < 1024 * 1024) return (value / 1024).toFixed(1) + ' KB';
+        if (value < 1024 * 1024 * 1024) return (value / (1024 * 1024)).toFixed(2) + ' MB';
+        return (value / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
+    }
+    function getMockupItemsSize(items) { return (items || []).reduce(function (sum, item) { return sum + Number(item.size || (item.blob && item.blob.size) || 0); }, 0); }
+    function uploadMessage(message, files) {
+        const bytes = (files || []).reduce(function (sum, file) { return sum + Number(file.size || 0); }, 0);
+        return message + '\n\nTotal size of newly selected media: ' + formatMockupBytes(bytes);
+    }
     async function processFiles(fileList) {
         const files = Array.from(fileList || []);
         if (!files.length) return;
         const kinds = files.map(getKind);
         if (kinds.some(function (kind) { return !kind; })) {
-            window.showMessage(t.unsupported);
+            window.showMessage(uploadMessage(t.unsupported, files));
             return;
         }
         if (new Set(kinds).size > 1) {
-            const choice = await window.createModal(t.chooseFileTypeTitle, t.mixedBatch, [
+            const choice = await window.createModal(t.chooseFileTypeTitle, uploadMessage(t.mixedBatch, files), [
                 { label: t.choosePhotos, value: 'photos', primary: true },
                 { label: t.chooseVideos, value: 'videos' },
                 { label: lang === 'ru' ? 'Отмена' : 'Cancel', value: 'cancel' }
@@ -1421,7 +1436,7 @@
         const incomingKind = kinds[0];
         const existingKind = mediaItems.length ? mediaItems[0].type : null;
         if (existingKind && existingKind !== incomingKind) {
-            window.showMessage(t.onlyOneType);
+            window.showMessage(uploadMessage(t.onlyOneType, files));
             return;
         }
 
@@ -1434,7 +1449,7 @@
                 return total + Number(file.size || 0);
             }, 0);
             if (existingVideoBytes + incomingVideoBytes > maxVideoSize) {
-                window.showMessage(t.videoSize);
+                window.showMessage(uploadMessage(t.videoSize, files));
                 return;
             }
         }
@@ -1453,11 +1468,11 @@
                 try {
                     const duration = await readVideoDuration(file);
                     if (!Number.isFinite(duration) || duration < 3 || duration > 120) {
-                        window.showMessage(t.duration);
+                        window.showMessage(uploadMessage(t.duration, files));
                         continue;
                     }
                 } catch (error) {
-                    window.showMessage(t.durationRead);
+                    window.showMessage(uploadMessage(t.durationRead, files));
                     continue;
                 }
             }
@@ -1482,7 +1497,7 @@
             } catch (error) {
                 URL.revokeObjectURL(item.url);
                 console.error('IndexedDB save failed:', error);
-                window.showMessage(t.dbError);
+                window.showMessage(uploadMessage(t.dbError, files));
                 break;
             }
         }
@@ -1857,6 +1872,7 @@
         button.disabled = true;
         button.style.opacity = '0.55';
         button.innerHTML = '⏳ ' + "Preparing mockup...";
+        setMockupFileLoader(true, t.preparingMockup);
 
         const originalId = currentMediaId;
         try {
@@ -1897,6 +1913,7 @@
             const detail = error && (error.message || error.name) ? ': ' + (error.message || error.name) : '';
             window.showMessage(t.shareError + detail);
         } finally {
+            setMockupFileLoader(false);
             if (originalId && currentMediaId !== originalId) {
                 try { await selectMedia(originalId); } catch (error) { console.error(error); }
             }
