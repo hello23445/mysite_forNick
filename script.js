@@ -1252,18 +1252,41 @@ document.getElementById('uploadCustom').onclick = function() {
     input.onchange = e => {
         const file = e.target.files[0];
         if (file && file.type.startsWith('image/')) {
+            const limit = localStorage.getItem('premium') === 'yes' ? 20 : 10;
+            if (customBackgrounds.length >= limit) {
+                showAlertModal(lang === 'ru'
+                    ? `Достигнут лимит собственных фонов: ${limit}. С Premium доступно до 20 фонов.`
+                    : `Custom background limit reached: ${limit}. Premium allows up to 20 backgrounds.`);
+                return;
+            }
             const reader = new FileReader();
             reader.onload = ev => {
-                const dataURL = ev.target.result;
-                const newBg = { name: file.name, data: dataURL };
-                customBackgrounds.push(newBg);
-                localStorage.setItem('customBackgrounds', JSON.stringify(customBackgrounds));
-                applyTranslations();
-                const newValue = `custom_${customBackgrounds.length - 1}`;
-                document.getElementById('theme').value = newValue;
-                localStorage.setItem('theme', newValue);
-                setTheme(newValue);
-                document.getElementById('customUpload').style.display = 'none';
+                const source = new Image();
+                source.onload = () => {
+                    const maxSide = 1600;
+                    const scale = Math.min(1, maxSide / Math.max(source.width, source.height));
+                    const canvas = document.createElement('canvas');
+                    canvas.width = Math.max(1, Math.round(source.width * scale));
+                    canvas.height = Math.max(1, Math.round(source.height * scale));
+                    canvas.getContext('2d').drawImage(source, 0, 0, canvas.width, canvas.height);
+                    const dataURL = canvas.toDataURL('image/jpeg', 0.82);
+                    const updated = customBackgrounds.concat({ name: file.name, data: dataURL });
+                    try {
+                        localStorage.setItem('customBackgrounds', JSON.stringify(updated));
+                        customBackgrounds = updated;
+                    } catch (error) {
+                        showAlertModal(lang === 'ru' ? 'Не удалось сохранить фон. Попробуйте изображение меньшего размера.' : 'Could not save the background. Try a smaller image.');
+                        return;
+                    }
+                    applyTranslations();
+                    const newValue = `custom_${customBackgrounds.length - 1}`;
+                    document.getElementById('theme').value = newValue;
+                    localStorage.setItem('theme', newValue);
+                    setTheme(newValue);
+                    document.getElementById('customUpload').style.display = 'none';
+                };
+                source.onerror = () => showAlertModal(lang === 'ru' ? 'Не удалось обработать изображение.' : 'Could not process the image.');
+                source.src = ev.target.result;
             };
             reader.readAsDataURL(file);
         } else {
