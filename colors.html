@@ -359,7 +359,7 @@
     bindCanvas(svCanvas, pos => {
       sat = Math.max(0, Math.min(100, (pos.x / svCanvas.width) * 100));
       val = Math.max(0, Math.min(100, 100 - (pos.y / svCanvas.height) * 100));
-      drawSV(); updateInput();
+      drawSV(); drawAlphaSlider(); updateInput();
     });
     bindCanvas(alphaCanvas, pos => {
       alpha = Math.max(0, Math.min(1, pos.x / alphaCanvas.width));
