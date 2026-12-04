@@ -10,7 +10,9 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body { height: 100%; }
     body {
-      background: #ff1717;
+      background-color: #fff;
+      background-image: repeating-conic-gradient(#d6d6d6 0% 25%, #fff 0% 50%);
+      background-size: 20px 20px;
       font-family: sans-serif;
       display: flex;
       justify-content: center;
@@ -291,7 +293,7 @@
         value = a < 1 ? `hsla(${hsl.h},${hsl.s}%,${hsl.l}%,${a})` : `hsl(${hsl.h},${hsl.s}%,${hsl.l}%)`;
       }
       hexInput.value = value;
-      document.body.style.background = value;
+      document.body.style.backgroundColor = value;
       // Keep action icons readable against the currently selected color.
       const luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
       document.documentElement.style.setProperty('--picker-action-color', luminance > 0.55 ? '#000' : '#fff');
