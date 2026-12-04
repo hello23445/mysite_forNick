@@ -1460,7 +1460,7 @@ function formatMockupBytes(bytes) {
         for (const file of files) {
             const currentLimit = getLimit();
             if (mediaItems.length >= currentLimit) {
-                window.showMessage(t.limit + currentLimit + (lang === 'ru' ? ' файлов.' : ' files.'));
+                window.showMessage(uploadMessage(t.limit + currentLimit + (lang === 'ru' ? ' файлов.' : ' files.'), files));
                 break;
             }
 
