@@ -371,7 +371,7 @@
       let m;
       if (m = /^#([0-9a-f]{3,8})$/i.exec(v)) {
         let hex = m[1];
-        if (hex.length === 3) hex = hex.split('').map(s=>s+s).join('');
+        if (hex.length === 3 || hex.length === 4) hex = hex.split('').map(s=>s+s).join('');
         if (hex.length === 6) hex += 'ff';
         const num = parseInt(hex, 16);
         const r = num >> 24 & 0xff, g = num >> 16 & 0xff, b = num >> 8 & 0xff, a = (num & 0xff)/255;
