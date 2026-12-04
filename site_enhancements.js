@@ -571,7 +571,7 @@
     const text = document.getElementById('text');
     const fontSelect = document.getElementById('fontSelect');
     if (text) {
-      const limit = premium ? 36 : 18;
+      const limit = premium ? 100 : 50;
       text.maxLength = limit;
       if (text.value.length > limit) text.value = text.value.slice(0, limit);
       const counter = document.getElementById('charCount');
@@ -821,7 +821,7 @@
       if (!colorPalette || colorPalette.dataset.siteMoreReady) return;
       colorPalette.dataset.siteMoreReady = '1';
       addStyle(
-        '#colorPalette,#backgroundColorPalette{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;max-width:100%}' +
+        '#colorPalette,#backgroundColorPalette{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:100%;max-height:none;overflow:visible}' +
         '#colorPalette .color-option,#backgroundColorPalette .color-option{width:100%;min-width:0;aspect-ratio:1;border-radius:9px;cursor:pointer}' +
         '.site-more-qr-colors{width:100%;grid-column:1/-1;margin-top:2px;padding:9px;border:1px solid #64748b;border-radius:9px;background:#334155;color:#fff;font-weight:700}'
       );
@@ -832,7 +832,7 @@
       more.className = 'site-more-qr-colors';
       more.id = paletteIndex === 0 ? 'siteMoreQrColors' : 'siteMoreQrBackgroundColors';
       more.textContent = labels.more;
-      colorPalette.appendChild(more);
+      colorPalette.insertAdjacentElement('afterend', more);
       let shown = 10;
       function update() {
         options.forEach(function (option, index) { option.style.display = index < shown ? '' : 'none'; });
