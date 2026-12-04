@@ -1913,10 +1913,10 @@ function formatMockupBytes(bytes) {
             const detail = error && (error.message || error.name) ? ': ' + (error.message || error.name) : '';
             window.showMessage(t.shareError + detail);
         } finally {
-            setMockupFileLoader(false);
             if (originalId && currentMediaId !== originalId) {
                 try { await selectMedia(originalId); } catch (error) { console.error(error); }
             }
+            setMockupFileLoader(false);
             button.disabled = false;
             button.style.opacity = '';
             if (!pendingMockupShare || pendingMockupShare.key !== key) button.innerHTML = originalHTML;
