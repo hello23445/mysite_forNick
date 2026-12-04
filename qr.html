@@ -275,15 +275,7 @@
       margin-bottom: 15px;
     }
 
-    .color-palette {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      justify-content: flex-start;
-      margin-bottom: 15px;
-      max-height: 150px;
-      overflow-y: auto;
-    }
+    .color-palette{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;justify-content:stretch;margin-bottom:8px;max-height:none;overflow:visible}
 
     .color-option {
       width: 25px;
@@ -592,7 +584,7 @@
         <label for="qrSize">Размер QR-кода:</label>
         <input type="range" id="qrSize" min="100" max="300" value="200">
         <label>Цвет QR-кода:</label>
-        <div class="mockup-color-banner" id="qrForegroundColorBanner"><span class="mockup-color-swatch"></span><strong>Выбранный цвет: Чёрный</strong><code>#000000</code></div><div class="color-palette" id="colorPalette">
+        <div class="color-palette" id="colorPalette">
           <div class="color-option" style="background-color: #666666" data-color="#666666"></div>
           <div class="color-option" style="background-color: #000000" data-color="#000000"></div>
           <div class="color-option" style="background-color: #333333" data-color="#333333"></div>
@@ -668,7 +660,7 @@
           <div class="color-option" style="background-color: #9acd32" data-color="#9acd32"></div>
         </div>
         <label>Цвет фона QR-кода:</label>
-        <div class="mockup-color-banner" id="qrBackgroundColorBanner"><span class="mockup-color-swatch"></span><strong>Выбранный цвет: Белый</strong><code>#FFFFFF</code></div><div class="color-palette" id="backgroundColorPalette">
+        <div class="color-palette" id="backgroundColorPalette">
           <div class="color-option" style="background-color: #666666" data-color="#666666"></div>
           <div class="color-option" style="background-color: #000000" data-color="#000000"></div>
           <div class="color-option" style="background-color: #333333" data-color="#333333"></div>
