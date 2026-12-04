@@ -213,7 +213,7 @@
       const claimed = getClaimed();
       const todayIndex = dayIndexFromStart();
       if (claimed.includes(30) && todayIndex >= 31) {
-        localStorage.setItem('rewardsStart', new Date().toISOString().slice(0,10));
+        localStorage.setItem('rewardsStart', localDateKey(new Date()));
         localStorage.setItem('claimedDays', JSON.stringify([]));
         renderAll();
       }
