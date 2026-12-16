@@ -1234,6 +1234,8 @@
                 preview.addEventListener('seeked', function () { preview.pause(); }, { once: true });
             } else {
                 preview.alt = item.name;
+                preview.loading = 'lazy';
+                preview.decoding = 'async';
             }
             select.appendChild(preview);
 
