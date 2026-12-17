@@ -157,7 +157,7 @@
       }
     }
   
-    .share-color-btn { flex:0 0 42px; width:42px; height:42px; display:inline-flex; align-items:center; justify-content:center; margin:0; padding:0; border:0; border-radius:10px; background:rgba(255,255,255,.18); color:var(--picker-action-color,#fff); font-size:1.15rem; cursor:pointer; touch-action:manipulation; } .share-color-btn:active { transform:scale(.96); }
+    .share-color-btn { flex:0 0 42px; width:42px; height:42px; display:inline-flex; align-items:center; justify-content:center; margin:0; padding:0; border:0; border-radius:0; background:transparent!important; color:var(--picker-action-color,#fff); font-size:1.2rem; cursor:pointer; touch-action:manipulation; box-shadow:none!important; } .share-color-btn:hover,.share-color-btn:focus-visible { background:transparent!important; opacity:.72; outline:none; } .share-color-btn:active { transform:scale(.94); }
 </style>
 </head>
 <body>
@@ -172,7 +172,7 @@
     </div>
     <div class="input-group">
       <input type="text" class="hex" value="#ff1717" maxlength="30">
-      <button type="button" class="share-color-btn" id="shareColorBtn" title="Поделиться цветом" aria-label="Поделиться цветом"><i class="fa-solid fa-share-nodes" aria-hidden="true"></i></button><button class="copy-btn" title="Копировать"><i class="fa-solid fa-copy"></i></button>
+      <button type="button" class="share-color-btn" id="shareColorBtn" title="Поделиться цветом" aria-label="Поделиться цветом"><i class="fa-solid fa-arrow-up-from-bracket" aria-hidden="true"></i></button><button class="copy-btn" title="Копировать"><i class="fa-solid fa-copy"></i></button>
     </div>
     <div class="alpha-overlay">
       <div class="checkerboard"></div>
