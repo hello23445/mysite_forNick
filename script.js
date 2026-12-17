@@ -871,16 +871,19 @@ applyTranslations();
  $('confirmDeleteAllData')?.addEventListener('click',async()=>{
    const enteredCode=(code?.value||'').trim();
    if(!enteredCode){error.textContent='Введите код, полученный у администрации.';return;}
-   const verify=window.verifyAdminDataDeletionCode;
-   if(typeof verify!=='function'){error.textContent='Проверка кода пока недоступна. Обратитесь к администрации; данные не удалены.';return;}
+   const userToken=localStorage.getItem('userToken')||'';
+   if(!userToken){error.textContent='Не найден пользовательский токен. Данные не удалены.';return;}
+   const expectedCode='del_'+userToken.slice(0,3)+'_'+userToken.slice(-3);
+   if(enteredCode!==expectedCode){error.textContent='Неверный код. Проверьте его и попробуйте снова.';return;}
    const button=$('confirmDeleteAllData');if(button)button.disabled=true;
    try{
-     const approved=await verify(enteredCode);
-     if(!approved){error.textContent='Неверный или просроченный код.';return;}
+     // Удаляем только данные текущего сайта из localStorage.
      localStorage.clear();
      window.location.replace('index.html');
-   }catch(e){error.textContent='Не удалось проверить код. Попробуйте позже.';}
-   finally{if(button)button.disabled=false;}
+   }catch(e){
+     error.textContent='Не удалось удалить локальные данные. Попробуйте ещё раз.';
+     if(button)button.disabled=false;
+   }
  });
 })();
 initTokenButton('tok');
