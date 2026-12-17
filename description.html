@@ -1529,5 +1529,6 @@ else{
  const share=document.getElementById('shareBtn');if(share){share.addEventListener('click',e=>{if((localStorage.getItem('descriptionShareMode')||'telegram')!=='other')return;e.preventDefault();e.stopImmediatePropagation();const text=document.getElementById('result')?.textContent||'';if(navigator.share)navigator.share({text}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(text);if(localStorage.getItem('statistic_turn')!=='no'&&localStorage.getItem('descriptionStatsEnabled')!=='no'){localStorage.setItem('shared_descriptions',String(Number(localStorage.getItem('shared_descriptions')||0)+1));}},true);}
 })();
 </script>
+<script src="generator_settings_runtime.js"></script>
 </body>
 </html>
