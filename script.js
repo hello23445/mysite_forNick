@@ -2,7 +2,11 @@
 // Statistics opt-out: prevent new local statistic counters and uploads when disabled.
 const STATISTIC_STORAGE_KEYS = new Set(['created_nicknames','created_descriptions','created_profiles','created_lego','created_fonts','created_ascii_arts','created_qr_codes','created_musics','copied_color_codes','copied_nicknames','copied_descriptions','shared_nicknames','shared_descriptions','shared_qr_codes','usage_day','usage_week','usage_month','last_day','last_week','last_month','copied_arts','shared_avatars','copied_fonts','shared_music','nick_story','desc_story']);
 const nativeStorageSetItem = Storage.prototype.setItem;
-Storage.prototype.setItem = function(key,value){if(this===localStorage&&localStorage.getItem('statistic_turn')==='no'&&STATISTIC_STORAGE_KEYS.has(String(key)))return;return nativeStorageSetItem.call(this,key,value);};
+Storage.prototype.setItem = function(key,value){
+ const k=String(key); const generatorDisabled=(k.includes('nickname')||k==='nick_story')&&localStorage.getItem('nicknameStatsEnabled')==='no'||(k.includes('description')||k==='desc_story')&&localStorage.getItem('descriptionStatsEnabled')==='no'||(k.includes('profile')||k.includes('avatar'))&&localStorage.getItem('avatarStatsEnabled')==='no'||k.includes('lego')&&localStorage.getItem('legoStatsEnabled')==='no';
+ if(this===localStorage&&(localStorage.getItem('statistic_turn')==='no'&&STATISTIC_STORAGE_KEYS.has(k)||generatorDisabled&&STATISTIC_STORAGE_KEYS.has(k)))return;
+ return nativeStorageSetItem.call(this,key,value);
+};
 const tg = window.Telegram?.WebApp || null;
 if (localStorage.getItem('userToken') === 'GUo80GZ1KU7Jm9G4'){
     localStorageClearbtn.style.display = 'block'
