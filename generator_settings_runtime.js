@@ -9,7 +9,7 @@
     'created_ascii_arts','created_qr_codes','created_musics','created_mockups',
     'copied_color_codes','shared_colors','shared_mockups','usage_day','usage_week',
     'usage_month','last_day','last_week','last_month','copied_arts','copied_fonts',
-    'shared_music','shared_qr_codes'
+    'shared_music','shared_qr_codes','created_music','created_qr','created_colors'
   ]);
   const pageStats = {
     'nickname.html':'nicknameStatsEnabled','nickname_en.html':'nicknameStatsEnabled',
@@ -30,33 +30,48 @@
       return nativeSetItem.call(this, key, value);
     };
   }
-
-  const emojiPattern = new RegExp('\\p{Extended_Pictographic}', 'u');
+  const emojiPattern = /\p{Extended_Pictographic}/u;
+  const isEmoji = value => {
+    try { return emojiPattern.test(String(value || '')); }
+    catch (_) { return /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(String(value || '')); }
+  };
+  let originalDecorationOptions = null;
   function applyDecorationSort() {
+    if (!page.startsWith('nickname') && !page.startsWith('description')) return;
     const mode = localStorage.getItem(page.startsWith('nickname') ? 'nicknameDecorationSort' : 'descriptionDecorationSort') || 'all';
     document.querySelectorAll('.decorated-list button, #decorated-list button').forEach(button => {
-      const hasEmoji = emojiPattern.test(button.textContent || '');
+      const hasEmoji = isEmoji(button.textContent || button.getAttribute('data-decoration') || '');
       button.hidden = mode === 'emoji' ? !hasEmoji : mode === 'symbols' ? hasEmoji : false;
+      button.setAttribute('aria-hidden', button.hidden ? 'true' : 'false');
     });
-    const decorationSelect = document.getElementById('emojiSelect');
-    if (decorationSelect) {
-      Array.from(decorationSelect.options).forEach(option => {
-        if (!option.value) { option.hidden = false; return; }
-        const hasEmoji = emojiPattern.test(option.value);
-        option.hidden = mode === 'emoji' ? !hasEmoji : mode === 'symbols' ? hasEmoji : false;
+    const select = document.getElementById('emojiSelect');
+    if (select) {
+      if (!originalDecorationOptions || originalDecorationOptions.select !== select) {
+        originalDecorationOptions = { select, options: Array.from(select.options).map(option => option.cloneNode(true)) };
+      }
+      const selectedValue = select.value;
+      const filtered = originalDecorationOptions.options.filter((option,index) => {
+        if (index === 0 || !option.value) return true;
+        const hasEmoji = isEmoji(option.value + ' ' + option.textContent);
+        return mode === 'emoji' ? hasEmoji : mode === 'symbols' ? !hasEmoji : true;
       });
-      if (decorationSelect.selectedOptions[0]?.hidden) {
-        decorationSelect.value = '';
-        decorationSelect.dispatchEvent(new Event('change', { bubbles: true }));
+      const values = filtered.map(option => option.value);
+      if (select.options.length !== filtered.length || Array.from(select.options).some((o,i)=>o.value!==filtered[i]?.value)) {
+        select.replaceChildren(...filtered.map(option => option.cloneNode(true)));
+      }
+      if (!values.includes(selectedValue)) {
+        select.value = '';
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+      } else {
+        select.value = selectedValue;
       }
     }
   }
   if (page.startsWith('nickname') || page.startsWith('description')) {
     applyDecorationSort();
-    const observer = new MutationObserver(applyDecorationSort);
-    observer.observe(document.body, { childList: true, subtree: true });
+    new MutationObserver(applyDecorationSort).observe(document.body, { childList: true, subtree: true });
+    window.addEventListener('pageshow', applyDecorationSort);
   }
-
   function recordShare(key) { localStorage.setItem(key, String(Number(localStorage.getItem(key) || 0) + 1)); }
   function shareText(text, title) {
     if (!text) return;
