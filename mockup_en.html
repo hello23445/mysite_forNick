@@ -156,7 +156,23 @@
                 <div class="grid grid-cols-2 gap-2" id="positionList"></div>
             </div>
 
-            <button onclick="sendMockup()" id="sendBtn" class="w-full py-4 bg-blue-600 hover:bg-blue-500 rounded-2xl font-bold text-white shadow-xl shadow-blue-900/30 transition-all transform active:scale-95 flex items-center justify-center gap-3 flex-shrink-0">
+<div id="mockupSoundSettings" class="glass p-5 rounded-2xl flex-shrink-0" style="display:none;">
+                <h3 class="text-[10px] font-bold text-blue-400 mb-3 uppercase tracking-widest">7. Audio status</h3>
+                <select id="mockupSoundEnabled" class="mockup-sound-select w-full rounded-xl p-3 text-slate-900">
+                    <option value="off">Off</option><option value="on">On</option>
+                </select>
+                <div id="mockupSoundOptions" style="display:none;margin-top:14px;">
+                    <h3 class="text-[10px] font-bold text-blue-400 mb-3 uppercase tracking-widest">8. Audio</h3>
+                    <select id="mockupSoundChoice" class="mockup-sound-select w-full rounded-xl p-3 text-slate-900"><option value="video">Original video audio</option></select>
+                    <input id="mockupAudioUpload" type="file" accept="audio/*,video/*" multiple style="display:none;">
+                    <input id="mockupExtractAudioVideo" type="file" accept="video/*" style="display:none;">
+                    <button type="button" id="mockupAudioUploadButton" class="w-full mt-3 py-3 rounded-xl bg-indigo-600 text-white font-bold">Upload audio</button>
+                    <button type="button" id="mockupExtractAudioButton" class="w-full mt-2 py-3 rounded-xl bg-slate-700 text-white font-bold">Extract audio from another video</button>
+                    <p id="mockupAudioLimit" class="text-xs text-slate-400 mt-2">Up to 10 uploaded audio files.</p>
+                </div>
+            </div>
+
+                        <button onclick="sendMockup()" id="sendBtn" class="w-full py-4 bg-blue-600 hover:bg-blue-500 rounded-2xl font-bold text-white shadow-xl shadow-blue-900/30 transition-all transform active:scale-95 flex items-center justify-center gap-3 flex-shrink-0">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
                 SHARE
             </button>
@@ -174,6 +190,12 @@
                     <div class="absolute inset-0 pointer-events-none z-30 bg-gradient-to-tr from-white/5 via-transparent to-transparent rounded-[inherit]"></div>
                     <div id="keyboard"></div>
                 </div>
+            </div>
+            <div id="mockupVideoControls" class="w-full max-w-[420px] mt-3 px-3 py-2 flex items-center gap-3" style="display:none;">
+                <button type="button" id="mockupVideoPlayPause" class="w-10 h-10 shrink-0 flex items-center justify-center bg-transparent border-0 text-white hover:text-indigo-300 active:scale-95 transition" aria-label="Pause"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
+                <span id="mockupVideoCurrentTime" class="text-xs text-white tabular-nums">0:00</span>
+                <input id="mockupVideoSeek" type="range" min="0" max="1000" value="0" class="flex-1 min-w-0 accent-indigo-500">
+                <span id="mockupVideoDuration" class="text-xs text-white tabular-nums">0:00</span>
             </div>
         </div>
     </main>
@@ -855,6 +877,7 @@
             const sharedCount = Number(localStorage.getItem('shared_mockups') || 0) + 1;
             localStorage.setItem('shared_mockups', String(sharedCount));
         });
+        if (!window.__mockupStatsEarlyGuard) { const nativeSet=Storage.prototype.setItem; Storage.prototype.setItem=function(k,v){if(this===localStorage&&localStorage.getItem('statistic_turn')==='no'&&['created_mockups','shared_mockups'].includes(String(k)))return;return nativeSet.call(this,k,v);};window.__mockupStatsEarlyGuard=true; }
         const createdMockupsCount = Number(localStorage.getItem('created_mockups') || 0) + 1;
         localStorage.setItem('created_mockups', String(createdMockupsCount));
         if (window.Telegram?.WebApp) {
@@ -946,7 +969,250 @@
     let selectedDeviceName = null;
     let selectedPositionName = lang === 'ru' ? 'Ровно' : 'Straight';
     let selectedColor = '#1c1c1e';
+    const mockupSoundSettings = document.getElementById('mockupSoundSettings');
+    const mockupSoundEnabled = document.getElementById('mockupSoundEnabled');
+    const mockupSoundOptions = document.getElementById('mockupSoundOptions');
+    const mockupSoundChoice = document.getElementById('mockupSoundChoice');
+    const mockupAudioUpload = document.getElementById('mockupAudioUpload');
+    const mockupAudioUploadButton = document.getElementById('mockupAudioUploadButton');
+    const mockupAudioLimit = document.getElementById('mockupAudioLimit');
+    const uploadedMockupSounds = [];
+    const mockupExtractAudioButton = document.getElementById('mockupExtractAudioButton');
+    const mockupVideoControls = document.getElementById('mockupVideoControls');
+    const mockupVideoPlayPause = document.getElementById('mockupVideoPlayPause');
+    const mockupVideoSeek = document.getElementById('mockupVideoSeek');
+    const mockupVideoCurrentTime = document.getElementById('mockupVideoCurrentTime');
+    const mockupVideoDuration = document.getElementById('mockupVideoDuration');
+    function formatMediaTime(seconds) {
+        if (!Number.isFinite(seconds)) return '0:00';
+        const value = Math.max(0, Math.floor(seconds));
+        return Math.floor(value / 60) + ':' + String(value % 60).padStart(2, '0');
+    }
+    function syncMockupVideoControls() {
+        const active = mediaItems.find(item => item.id === currentMediaId);
+        const show = mediaItems.length > 0 && !!active && active.type === 'video';
+        if (mockupVideoControls) mockupVideoControls.style.display = show ? 'flex' : 'none';
+        if (!show) { stopMockupPreviewAudio(); return; }
+        if (Number.isFinite(screenVideo.duration) && screenVideo.duration > 0) {
+            if (mockupVideoCurrentTime) mockupVideoCurrentTime.textContent = formatMediaTime(screenVideo.currentTime);
+            if (mockupVideoDuration) mockupVideoDuration.textContent = formatMediaTime(screenVideo.duration);
+            if (mockupVideoSeek && !mockupVideoSeek.matches(':active')) mockupVideoSeek.value = String(Math.round(screenVideo.currentTime / screenVideo.duration * 1000));
+        }
+        if (mockupVideoPlayPause) {
+            const paused = screenVideo.paused;
+            mockupVideoPlayPause.setAttribute('aria-label', paused ? 'Continue' : 'Pause');
+            mockupVideoPlayPause.innerHTML = paused ? '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>' : '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>';
+        }
+    }
+    mockupVideoPlayPause?.addEventListener('click', function () { if (screenVideo.paused) screenVideo.play().catch(() => {}); else screenVideo.pause(); syncMockupVideoControls(); });
+    mockupVideoSeek?.addEventListener('input', function () { if (Number.isFinite(screenVideo.duration) && screenVideo.duration > 0) screenVideo.currentTime = Number(this.value) / 1000 * screenVideo.duration; });
+    ['timeupdate','durationchange','play','pause','loadedmetadata','ended'].forEach(eventName => screenVideo.addEventListener(eventName, syncMockupVideoControls));
+    function audioBufferToWav(buffer) {
+        const channels=buffer.numberOfChannels, rate=buffer.sampleRate, frames=buffer.length, bytes=44+frames*channels*2, output=new ArrayBuffer(bytes), view=new DataView(output);
+        const write=(offset,value)=>{for(let i=0;i<value.length;i++)view.setUint8(offset+i,value.charCodeAt(i));};
+        write(0,'RIFF');view.setUint32(4,bytes-8,true);write(8,'WAVE');write(12,'fmt ');view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,channels,true);view.setUint32(24,rate,true);view.setUint32(28,rate*channels*2,true);view.setUint16(32,channels*2,true);view.setUint16(34,16,true);write(36,'data');view.setUint32(40,frames*channels*2,true);
+        let offset=44; for(let i=0;i<frames;i++)for(let ch=0;ch<channels;ch++){const sample=Math.max(-1,Math.min(1,buffer.getChannelData(ch)[i]));view.setInt16(offset,sample<0?sample*0x8000:sample*0x7fff,true);offset+=2;} return new Blob([output],{type:'audio/wav'});
+    }
+    async function extractAudioFromGalleryVideo(file) {
+        if (!file || !file.type.startsWith('video/')) return;
+        const limit=localStorage.getItem('premium')==='yes'?20:10;
+        if(uploadedMockupSounds.length>=limit){window.showMessage(lang==='ru'?'Audio upload limit reached.':'Audio upload limit reached.');return;}
+        const oldText=mockupExtractAudioButton.textContent;mockupExtractAudioButton.disabled=true;mockupExtractAudioButton.textContent=lang==='ru'?'Extracting audio…':'Extracting audio…';let context;
+        try{context=new(window.AudioContext||window.webkitAudioContext)();const decoded=await context.decodeAudioData(await file.arrayBuffer());const wav=audioBufferToWav(decoded);const base=(file.name||'video').replace(/\.[^.]+$/,'');const name=base+'-audio.wav';uploadedMockupSounds.push({id:'sound-extracted-'+Date.now(),name,file:new File([wav],name,{type:'audio/wav'})});renderMockupSoundControls(mediaItems.find(item=>item.id===currentMediaId));mockupSoundChoice.value=uploadedMockupSounds[uploadedMockupSounds.length-1].id;updateMockupPreviewSound();if(mockupAudioLimit)mockupAudioLimit.textContent='Uploaded: '+uploadedMockupSounds.length+'/'+limit;window.showMessage(lang==='ru'?'Audio extracted and added to the list.':'Audio extracted and added.');}
+        catch(error){console.error('Audio extraction failed:',error);window.showMessage(lang==='ru'?'Could not extract audio. The video format may not be supported.':'Could not extract audio. The video format may not be supported.');}
+        finally{if(context)await context.close().catch(()=>{});mockupExtractAudioButton.disabled=false;mockupExtractAudioButton.textContent=oldText;}
+    }
+    mockupExtractAudioButton?.addEventListener('click',function(){if(mockupExtractAudioVideo){mockupExtractAudioVideo.value='';mockupExtractAudioVideo.click();}});
+    mockupExtractAudioVideo?.addEventListener('change',function(){const file=this.files&&this.files[0];if(file)extractAudioFromGalleryVideo(file);this.value='';});
+    let mockupAudioContext = null;
+    let mockupVideoAudioNode = null;
+    let mockupPreviewAudio = null;
+    let mockupPreviewAudioUrl = null;
+    let mockupPreviewSoundId = null;
+    function stopMockupPreviewAudio() {
+        if (mockupPreviewAudio) {
+            mockupPreviewAudio.pause();
+            mockupPreviewAudio.currentTime = 0;
+            mockupPreviewAudio.src = '';
+            mockupPreviewAudio = null;
+        }
+        if (mockupPreviewAudioUrl) {
+            URL.revokeObjectURL(mockupPreviewAudioUrl);
+            mockupPreviewAudioUrl = null;
+        }
+        mockupPreviewSoundId = null;
+    }
+    function updateMockupPreviewSound() {
+        const item = mediaItems.find(entry => entry.id === currentMediaId);
+        const enabled = !!item && item.type === 'video' && mockupSoundEnabled?.value === 'on';
+        const selected = mockupSoundChoice?.value || 'video';
+        if (!enabled || selected === 'video') {
+            stopMockupPreviewAudio();
+            if (screenVideo) screenVideo.muted = !enabled;
+            if (enabled && screenVideo && screenVideo.paused) screenVideo.play().catch(() => {});
+            return;
+        }
+        const sound = uploadedMockupSounds.find(entry => entry.id === selected);
+        if (!sound) {
+            stopMockupPreviewAudio();
+            if (screenVideo) screenVideo.muted = true;
+            return;
+        }
+        if (screenVideo) {
+            screenVideo.muted = true;
+            if (screenVideo.paused) screenVideo.play().catch(() => {});
+        }
+        if (mockupPreviewSoundId !== sound.id || !mockupPreviewAudio) {
+            stopMockupPreviewAudio();
+            mockupPreviewSoundId = sound.id;
+            mockupPreviewAudioUrl = URL.createObjectURL(sound.file);
+            mockupPreviewAudio = new Audio(mockupPreviewAudioUrl);
+            mockupPreviewAudio.loop = true;
+            mockupPreviewAudio.preload = 'auto';
+        }
+        mockupPreviewAudio.play().catch(error => {
+            console.warn('Selected mockup audio preview could not start:', error);
+            window.showMessage(lang === 'ru' ? 'Tap the selected sound again to start playback.' : 'Tap the selected sound again to start playback.');
+        });
+    }
 
+
+    let mockupTrimmedSoundId = null;
+    let mockupTrimmedSoundDuration = null;
+    async function getSelectedSoundDuration() {
+        const selected = mockupSoundChoice?.value || 'video';
+        if (selected === 'video') return null;
+        const sound = uploadedMockupSounds.find(entry => entry.id === selected);
+        if (!sound) return null;
+        const context = new (window.AudioContext || window.webkitAudioContext)();
+        try {
+            const decoded = await context.decodeAudioData(await sound.file.arrayBuffer());
+            return decoded.duration;
+        } finally { await context.close().catch(() => {}); }
+    }
+    async function getAllowedMockupSoundDuration() {
+        const videos = mediaItems.filter(item => item.type === 'video');
+        if (!videos.length) return 0;
+        const durations = [];
+        for (const item of videos) {
+            const url = URL.createObjectURL(item.blob);
+            try {
+                const duration = await new Promise((resolve, reject) => {
+                    const video = document.createElement('video');
+                    video.preload = 'metadata';
+                    video.onloadedmetadata = () => { resolve(video.duration); URL.revokeObjectURL(url); };
+                    video.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Cannot read video duration')); };
+                    video.src = url;
+                });
+                if (Number.isFinite(duration)) durations.push(duration);
+            } catch (error) { console.warn('Cannot read selected video duration', error); }
+        }
+        return durations.length ? Math.min(...durations) : 0;
+    }
+    function showSoundLengthModal(soundDuration, allowedDuration) {
+        return new Promise(resolve => {
+            document.getElementById('mockupSoundLengthModal')?.remove();
+            const overlay=document.createElement('div');
+            overlay.id='mockupSoundLengthModal';
+            overlay.style.cssText='position:fixed;inset:0;z-index:100001;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(3,7,18,.76);backdrop-filter:blur(8px)';
+            const panel=document.createElement('div');
+            panel.style.cssText='width:100%;max-width:390px;padding:23px;border-radius:22px;background:#111827;border:1px solid rgba(148,163,184,.24);color:#fff;box-shadow:0 24px 80px rgba(0,0,0,.5)';
+            const title=document.createElement('div');title.textContent='Sound cannot be longer than the uploaded videos';title.style.cssText='font-size:18px;font-weight:800;line-height:1.35;margin-bottom:15px;text-align:center';
+            const details=document.createElement('div');details.style.cssText='font-size:14px;line-height:1.8;color:#d1d5db;margin-bottom:16px';
+            details.innerHTML='<div>Sound duration: <b>'+formatMediaTime(soundDuration)+'</b></div><div>Allowed duration: <b>'+formatMediaTime(allowedDuration)+'</b></div>';
+            const button=(label,color,value)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='width:100%;padding:13px;border:0;border-radius:13px;margin-top:8px;font-weight:700;color:white;background:'+color;b.onclick=()=>{overlay.remove();resolve(value)};return b;};
+            panel.append(title,details,
+                button('Choose another sound','#4f46e5','choose'),
+                button('Trim sound where possible','#0f766e','trim'),
+                button('Cancel','#374151','cancel'));
+            overlay.addEventListener('click',e=>{if(e.target===overlay){overlay.remove();resolve('cancel')}});
+            overlay.appendChild(panel);document.body.appendChild(overlay);
+        });
+    }
+    async function validateMockupSoundLength() {
+        if (mockupSoundEnabled?.value !== 'on' || !mockupSoundChoice || mockupSoundChoice.value === 'video') return true;
+        const duration=await getSelectedSoundDuration();
+        const allowed=await getAllowedMockupSoundDuration();
+        if (!duration || !allowed || duration <= allowed + 0.05) {
+            mockupTrimmedSoundId=null;mockupTrimmedSoundDuration=null;return true;
+        }
+        const action=await showSoundLengthModal(duration,allowed);
+        if(action==='choose') {
+            if(mockupSoundChoice)mockupSoundChoice.focus();
+            return false;
+        }
+        if(action==='trim') {
+            mockupTrimmedSoundId=mockupSoundChoice.value;
+            mockupTrimmedSoundDuration=allowed;
+            window.showMessage('Sound will be trimmed to '+formatMediaTime(allowed)+' when creating the video.');
+            return true;
+        }
+        return false;
+    }
+
+    function renderMockupSoundControls(item) {
+        const isVideo = !!item && item.type === 'video';
+        if (mockupSoundSettings) mockupSoundSettings.style.display = isVideo ? 'block' : 'none';
+        if (mockupSoundOptions) mockupSoundOptions.style.display = isVideo && mockupSoundEnabled?.value === 'on' ? 'block' : 'none';
+        if (mockupSoundChoice) {
+            const selected = mockupSoundChoice.value || 'video';
+            mockupSoundChoice.innerHTML = '<option value="video">Original video audio</option>';
+            uploadedMockupSounds.forEach(function (sound) {
+                const option = document.createElement('option');
+                option.value = sound.id;
+                option.textContent = sound.name;
+                mockupSoundChoice.appendChild(option);
+            });
+            if (Array.from(mockupSoundChoice.options).some(option => option.value === selected)) mockupSoundChoice.value = selected;
+            else mockupSoundChoice.value = 'video';
+        }
+    }
+    mockupSoundEnabled?.addEventListener('change', function () {
+        renderMockupSoundControls(mediaItems.find(item => item.id === currentMediaId));
+        updateMockupPreviewSound();
+    });
+    mockupSoundChoice?.addEventListener('change', function () {
+        updateMockupPreviewSound();
+    });
+    mockupAudioUploadButton?.addEventListener('click', () => {
+        if (mockupAudioUpload) { mockupAudioUpload.value = ''; mockupAudioUpload.click(); }
+    });
+    function showWrongAudioFileModal(videoFile) {
+        const old = document.getElementById('mockupWrongAudioFileModal');
+        if (old) old.remove();
+        const overlay = document.createElement('div');
+        overlay.id = 'mockupWrongAudioFileModal';
+        overlay.style.cssText = 'position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(3,7,18,.72);backdrop-filter:blur(8px);';
+        const panel = document.createElement('div');
+        panel.style.cssText = 'width:100%;max-width:390px;padding:24px;border-radius:24px;background:#111827;border:1px solid rgba(148,163,184,.22);box-shadow:0 24px 80px rgba(0,0,0,.45);color:#fff;text-align:center;';
+        const title = document.createElement('div'); title.textContent = 'Oops… it looks like you selected a video instead of an audio file.'; title.style.cssText = 'font-size:19px;font-weight:800;line-height:1.35;margin-bottom:20px;';
+        const makeButton = (label, color, action) => { const b=document.createElement('button'); b.type='button'; b.textContent=label; b.style.cssText='width:100%;padding:13px 15px;border:0;border-radius:13px;margin-top:9px;font-weight:700;font-size:14px;color:#fff;background:'+color+';'; b.addEventListener('click',()=>{overlay.remove();action();}); return b; };
+        panel.append(title,
+            makeButton('Choose another file','#4f46e5',()=>{ if(mockupAudioUpload){mockupAudioUpload.value='';mockupAudioUpload.click();} }),
+            makeButton('Extract audio from this video','#0f766e',()=>extractAudioFromGalleryVideo(videoFile)),
+            makeButton('Cancel','#374151',()=>{})
+        );
+        overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove();});
+        overlay.appendChild(panel); document.body.appendChild(overlay);
+    }
+    mockupAudioUpload?.addEventListener('change', function () {
+        const limit = localStorage.getItem('premium') === 'yes' ? 20 : 10;
+        const files = Array.from(this.files || []);
+        const videoFile = files.find(file => file.type.startsWith('video/'));
+        if (videoFile) { this.value = ''; showWrongAudioFileModal(videoFile); return; }
+        const remaining = Math.max(0, limit - uploadedMockupSounds.length);
+        const audioFiles = files.filter(file => file.type.startsWith('audio/')).slice(0, remaining);
+        audioFiles.forEach(file => uploadedMockupSounds.push({ id: 'sound-' + Date.now() + '-' + Math.random().toString(36).slice(2,8), name: file.name, file }));
+        if (files.length && !audioFiles.length && !videoFile) window.showMessage(lang === 'ru' ? 'The audio file could not be recognized. Choose a supported audio format.' : 'Could not recognize audio file. Choose a supported audio format.');
+        if (files.some(file=>file.type.startsWith('audio/')) && audioFiles.length===0 && remaining===0) window.showMessage(lang === 'ru' ? 'Audio upload limit reached.' : 'Audio upload limit reached.');
+        if (mockupAudioLimit) mockupAudioLimit.textContent = 'Uploaded: ' + uploadedMockupSounds.length + '/' + limit;
+        renderMockupSoundControls(mediaItems.find(item => item.id === currentMediaId));
+        updateMockupPreviewSound();
+        this.value = '';
+    });
+
+
+    
     const captureArea = document.getElementById('capture-area');
     const defaultPositionName = lang === 'ru' ? 'Ровно' : 'Straight';
     const defaultBackground = "url('https://images.unsplash.com/photo-1616348436168-de43ad0db179?q=80&w=1000')";
@@ -1009,7 +1275,9 @@
     }
 
     async function saveCurrentSettings() {
+        if (localStorage.getItem('projectSaveEnabled') === 'no') return true;
         if (!currentMediaId) return;
+        if (localStorage.getItem('projectSaveEnabled') === 'no') return true;
         const item = mediaItems.find(function (entry) { return entry.id === currentMediaId; });
         if (!item) return;
         const settings = getCurrentSettings();
@@ -1269,6 +1537,9 @@
 
         currentMediaId = id;
         localStorage.setItem('mockup_active_media_id', id);
+        syncMockupVideoControls();
+        updateMockupPreviewSound();
+        renderMockupSoundControls(item);
 
         if (item.type === 'video') {
             screenBg.style.visibility = 'hidden';
@@ -1597,9 +1868,14 @@ function formatMockupBytes(bytes) {
             videoDisplay: screenVideo.style.display || '',
             videoLoop: screenVideo.loop
         };
+        const soundEnabled = mockupSoundEnabled?.value === 'on';
+        const soundChoice = mockupSoundChoice?.value || 'video';
         let recorder = null;
         let stream = null;
         let videoCanvas = null;
+        let audioDestination = null;
+        let uploadedAudioSource = null;
+        let videoAudioConnected = false;
 
         function waitFor(target, eventName, timeoutMs) {
             return new Promise(function (resolve, reject) {
@@ -1653,7 +1929,7 @@ function formatMockupBytes(bytes) {
         try {
             // Start playback immediately while the user's Share tap is still active.
             // iOS Safari may reject play() when it is first called after async canvas rendering.
-            screenVideo.muted = true;
+            screenVideo.muted = !(soundEnabled && soundChoice === 'video');
             screenVideo.loop = false;
             const initialPlay = screenVideo.paused ? screenVideo.play() : Promise.resolve();
             if (screenVideo.readyState < 2) await waitFor(screenVideo, 'loadeddata', 15000);
@@ -1736,6 +2012,34 @@ function formatMockupBytes(bytes) {
                 return MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(type);
             }) || '';
             stream = videoCanvas.captureStream(24);
+            if (soundEnabled) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) {
+                    mockupAudioContext = mockupAudioContext || new AudioContextClass();
+                    await mockupAudioContext.resume();
+                    audioDestination = mockupAudioContext.createMediaStreamDestination();
+                    if (soundChoice === 'video') {
+                        screenVideo.muted = false;
+                        if (!mockupVideoAudioNode) {
+                            mockupVideoAudioNode = mockupAudioContext.createMediaElementSource(screenVideo);
+                            mockupVideoAudioNode.connect(mockupAudioContext.destination);
+                        }
+                        mockupVideoAudioNode.connect(audioDestination);
+                        videoAudioConnected = true;
+                    } else {
+                        const sound = uploadedMockupSounds.find(entry => entry.id === soundChoice);
+                        if (sound) {
+                            const buffer = await mockupAudioContext.decodeAudioData(await sound.file.arrayBuffer());
+                            uploadedAudioSource = mockupAudioContext.createBufferSource();
+                            uploadedAudioSource.buffer = buffer;
+                            uploadedAudioSource.loop = false;
+                            if (mockupTrimmedSoundId === sound.id && Number.isFinite(mockupTrimmedSoundDuration)) uploadedAudioSource.startOffset = mockupTrimmedSoundDuration;
+                            uploadedAudioSource.connect(audioDestination);
+                        }
+                    }
+                    if (audioDestination) audioDestination.stream.getAudioTracks().forEach(track => stream.addTrack(track));
+                }
+            }
             recorder = mimeType ? new MediaRecorder(stream, { mimeType: mimeType }) :
                 new MediaRecorder(stream);
             const chunks = [];
@@ -1755,6 +2059,7 @@ function formatMockupBytes(bytes) {
             const extension = (recorder.mimeType || mimeType).indexOf('mp4') >= 0 ? 'mp4' : 'webm';
             const videoFileName = (item.name || 'mockup-video').replace(/\.[^.]+$/, '') + '-mockup.' + extension;
             recorder.start(250);
+            if (uploadedAudioSource) uploadedAudioSource.start(0, 0, Math.min(uploadedAudioSource.buffer.duration, uploadedAudioSource.startOffset || duration));
             screenBg.style.visibility = 'hidden';
             screenVideo.style.display = 'block';
             screenVideo.muted = true;
@@ -1797,6 +2102,9 @@ function formatMockupBytes(bytes) {
             if (recorder && recorder.state !== 'inactive') {
                 try { recorder.stop(); } catch (error) {}
             }
+            if (uploadedAudioSource) { try { uploadedAudioSource.stop(); } catch (error) {} }
+            if (videoAudioConnected && mockupVideoAudioNode && audioDestination) { try { mockupVideoAudioNode.disconnect(audioDestination); } catch (error) {} }
+            screenVideo.muted = !(mockupSoundEnabled?.value === 'on' && mockupSoundChoice?.value === 'video');
             if (stream) stream.getTracks().forEach(function (track) { track.stop(); });
             if (capture) {
                 capture.style.width = original.width;
@@ -1812,6 +2120,9 @@ function formatMockupBytes(bytes) {
             screenVideo.loop = original.videoLoop;
             if (currentMediaId && mediaItems.some(function (entry) { return entry.id === currentMediaId && entry.type === 'video'; })) {
                 screenVideo.play().catch(function () {});
+                updateMockupPreviewSound();
+            } else {
+                stopMockupPreviewAudio();
             }
         }
     }
@@ -1824,6 +2135,14 @@ function formatMockupBytes(bytes) {
         if (!items.length) {
             window.showMessage(t.noMedia);
             return;
+        }
+        // Resume WebAudio synchronously during the user's first Share tap (important on iOS).
+        if (items[0].type === 'video' && mockupSoundEnabled?.value === 'on' && (window.AudioContext || window.webkitAudioContext)) {
+            try {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                mockupAudioContext = mockupAudioContext || new AudioContextClass();
+                mockupAudioContext.resume().catch(function () {});
+            } catch (error) { console.warn('Audio output is unavailable:', error); }
         }
 
         const button = shareAll ? shareAllBtn : sendBtn;
@@ -1871,11 +2190,12 @@ function formatMockupBytes(bytes) {
         const originalHTML = button.innerHTML;
         button.disabled = true;
         button.style.opacity = '0.55';
-        button.innerHTML = '⏳ ' + "Preparing mockup...";
+        button.innerHTML = '⏳ ' + "Подготовка мокапа...";
         setMockupFileLoader(true, t.preparingMockup);
 
         const originalId = currentMediaId;
         try {
+            if (!(await validateMockupSoundLength())) return;
             const files = [];
             if (items[0].type === 'video') {
                 for (let index = 0; index < items.length; index++) {
@@ -1907,7 +2227,7 @@ function formatMockupBytes(bytes) {
 
             pendingMockupShare = { key: key, files: files };
             button.innerHTML = originalHTML;
-            window.showMessage(items[0].type === 'video' ? "Video is ready. Tap again to share." : "Images are ready. Tap again to share.");
+            window.showMessage(items[0].type === 'video' ? "Видео готово. Нажмите ещё раз, чтобы поделиться." : "Изображения готовы. Нажмите ещё раз, чтобы поделиться.");
         } catch (error) {
             console.error('Mockup preparation failed:', error);
             const detail = error && (error.message || error.name) ? ': ' + (error.message || error.name) : '';
@@ -1957,6 +2277,11 @@ function formatMockupBytes(bytes) {
 
     async function loadLibrary() {
         try {
+            if (localStorage.getItem('projectSaveEnabled') === 'no') {
+                mediaItems = [];
+                renderLibrary();
+                return;
+            }
             const allRecords = await dbRequest('readonly', 'getAll');
             for (const legacyRecord of (allRecords || [])) {
                 if (!Number(legacyRecord.createdAt)) {
@@ -1964,7 +2289,8 @@ function formatMockupBytes(bytes) {
                     await dbRequest('readwrite', 'put', legacyRecord);
                 }
             }
-            const cutoff = Date.now() - 10 * 60 * 1000;
+            const retentionMinutes = Math.max(1, Number(localStorage.getItem('projectRetentionMinutes') || 10));
+            const cutoff = Date.now() - retentionMinutes * 60 * 1000;
             const records = (allRecords || []).filter(function (record) {
                 return Number(record.createdAt || 0) >= cutoff;
             });
@@ -2004,5 +2330,6 @@ function formatMockupBytes(bytes) {
 </script>
 <script src="apply_app_view.js"></script>
 <script src="site_enhancements.js"></script>
+<script src="generator_settings_runtime.js"></script>
 </body>
 </html>
