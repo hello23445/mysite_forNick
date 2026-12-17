@@ -3075,6 +3075,11 @@
     
         .figure-container { justify-content: center; min-height: 100vh; box-sizing: border-box; }
         .figure-container .minifigure { margin: auto; align-self: center; }
+        .figure-container { position: relative; justify-content: center !important; align-items: center !important; min-height: 100vh; box-sizing: border-box; }
+        .figure-container > button:first-of-type, .figure-container > .show-controls-btn { position: absolute !important; left: 50%; transform: translateX(-50%); z-index: 30; margin: 0 !important; white-space: nowrap; }
+        .figure-container > button:first-of-type { top: max(10px, env(safe-area-inset-top)); }
+        .figure-container > .show-controls-btn { top: max(58px, calc(env(safe-area-inset-top) + 48px)); }
+        .figure-container .minifigure { margin: auto !important; align-self: center !important; flex: 0 0 auto; }
 </style>
 <div class="figure-container">
 <button 
