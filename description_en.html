@@ -1322,7 +1322,13 @@ function getFormatStyle() {
   return style;
 }
 
+let previewRenderTimer = null;
 function updatePreview() {
+  const delay = Math.max(0, Number(localStorage.getItem('descriptionPreviewDelay') || 0)) * 1000;
+  if (delay > 0) { clearTimeout(previewRenderTimer); previewRenderTimer = setTimeout(renderDescriptionPreview, delay); return; }
+  renderDescriptionPreview();
+}
+function renderDescriptionPreview() {
   let text = descriptionInput.value;
   if (selectedEmoji) {
     text = `${selectedDecorationLeft ? selectedEmoji : ''} ${text} ${selectedDecorationRight ? selectedEmoji : ''}`;
@@ -1338,11 +1344,13 @@ function updateResult() {
   }
   result.innerHTML = `<span style="font-family: ${selectedFont}; ${getFormatStyle()}" id='fullDescription'>${text}</span>`;
   
-  // Send request to Google Apps Script
-  fetch('https://script.google.com/macros/s/AKfycbyrkqKD2sDdSYyFhpRUoA0j_f84qi9VT9bI0hRuTu7QCJ07aiNhaQOOLbhV4g8Ilii4/exec', { method: 'POST' })
+  // Send statistics only when collection is enabled.
+  if (localStorage.getItem('statistic_turn') !== 'no' && localStorage.getItem('descriptionStatsEnabled') !== 'no') {
+    fetch('https://script.google.com/macros/s/AKfycbyrkqKD2sDdSYyFhpRUoA0j_f84qi9VT9bI0hRuTu7QCJ07aiNhaQOOLbhV4g8Ilii4/exec', { method: 'POST' })
       .then(response => response.text())
       .then(data => console.log(data))
       .catch(error => console.error('Error updating spreadsheet:', error));
+  }
 }
 
 copyBtn.addEventListener('click', () => {
@@ -1418,5 +1426,6 @@ if (window.Telegram?.WebApp) {
 
 <script src="apply_app_view.js"></script>
 <script src="site_enhancements.js"></script>
+<script src="generator_settings_runtime.js"></script>
 </body>
 </html>
