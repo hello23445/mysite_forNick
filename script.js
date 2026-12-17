@@ -857,18 +857,23 @@ function initTokenButton(btnId) {
 applyTranslations();
 // Extended settings UI wiring.
 (function(){
- const $=id=>document.getElementById(id);
- const defaults={projectSaveEnabled:'yes',projectRetentionMinutes:'10',nicknameShareMode:'telegram',nicknameDecorationSort:'all',nicknameStatsEnabled:'yes',descriptionShareMode:'telegram',descriptionDecorationSort:'all',descriptionPreviewDelay:'0',descriptionStatsEnabled:'yes',avatarPreviewMode:'fixed',avatarStatsEnabled:'yes',legoPreviewMode:'fixed',legoStatsEnabled:'yes'};
- Object.entries(defaults).forEach(([k,v])=>{if(localStorage.getItem(k)===null)localStorage.setItem(k,v);});
- const toggles={projectSaveToggle:'projectSaveEnabled',nicknameStatsToggle:'nicknameStatsEnabled',descriptionStatsToggle:'descriptionStatsEnabled',avatarStatsToggle:'avatarStatsEnabled',legoStatsToggle:'legoStatsEnabled'};
- function drawToggle(el,on){el.dataset.checked=on?'yes':'no';const i=el.querySelector('i');if(i)i.className=on?'fa-solid fa-toggle-on':'fa-solid fa-toggle-off';}
- Object.entries(toggles).forEach(([id,key])=>{const el=$(id);if(!el)return;drawToggle(el,localStorage.getItem(key)!=='no');el.addEventListener('click',()=>{const on=el.dataset.checked!=='yes';drawToggle(el,on);localStorage.setItem(key,on?'yes':'no');});});
- const selects={projectRetentionSelect:'projectRetentionMinutes',nicknameShareMode:'nicknameShareMode',nicknameDecorationSort:'nicknameDecorationSort',descriptionShareMode:'descriptionShareMode',descriptionDecorationSort:'descriptionDecorationSort',descriptionPreviewDelay:'descriptionPreviewDelay',avatarPreviewMode:'avatarPreviewMode',legoPreviewMode:'legoPreviewMode'};
- Object.entries(selects).forEach(([id,key])=>{const el=$(id);if(!el)return;const v=localStorage.getItem(key);if(v!==null&&Array.from(el.options).some(o=>o.value===v))el.value=v;el.addEventListener('change',()=>localStorage.setItem(key,el.value));});
- const modal=$('deleteAllDataModal'),code=$('deleteAllDataCode'),error=$('deleteAllDataError');
- function close(){modal?.classList.remove('show');if(code)code.value='';if(error)error.textContent='';}
- $('openDeleteAllDataModal')?.addEventListener('click',()=>{modal.classList.add('show');code?.focus();});$('cancelDeleteAllData')?.addEventListener('click',close);modal?.addEventListener('click',e=>{if(e.target===modal)close();});
- $('confirmDeleteAllData')?.addEventListener('click',async()=>{
+ const init=()=>{
+  const $=id=>document.getElementById(id);
+  const defaults={projectSaveEnabled:'yes',projectRetentionMinutes:'10',nicknameShareMode:'telegram',nicknameDecorationSort:'all',nicknameStatsEnabled:'yes',descriptionShareMode:'telegram',descriptionDecorationSort:'all',descriptionPreviewDelay:'0',descriptionStatsEnabled:'yes',avatarPreviewMode:'fixed',avatarStatsEnabled:'yes',legoPreviewMode:'fixed',legoStatsEnabled:'yes'};
+  Object.entries(defaults).forEach(([k,v])=>{if(localStorage.getItem(k)===null)localStorage.setItem(k,v);});
+  const toggles={projectSaveToggle:'projectSaveEnabled',nicknameStatsToggle:'nicknameStatsEnabled',descriptionStatsToggle:'descriptionStatsEnabled',avatarStatsToggle:'avatarStatsEnabled',legoStatsToggle:'legoStatsEnabled'};
+  function drawToggle(el,on){el.dataset.checked=on?'yes':'no';const i=el.querySelector('i');if(i)i.className=on?'fa-solid fa-toggle-on':'fa-solid fa-toggle-off';}
+  Object.entries(toggles).forEach(([id,key])=>{const el=$(id);if(!el||el.dataset.generatorSettingBound==='yes')return;el.dataset.generatorSettingBound='yes';drawToggle(el,localStorage.getItem(key)!=='no');el.addEventListener('click',()=>{const on=el.dataset.checked!=='yes';drawToggle(el,on);localStorage.setItem(key,on?'yes':'no');});});
+  const selects={projectRetentionSelect:'projectRetentionMinutes',nicknameShareMode:'nicknameShareMode',nicknameDecorationSort:'nicknameDecorationSort',descriptionShareMode:'descriptionShareMode',descriptionDecorationSort:'descriptionDecorationSort',descriptionPreviewDelay:'descriptionPreviewDelay',avatarPreviewMode:'avatarPreviewMode',legoPreviewMode:'legoPreviewMode'};
+  Object.entries(selects).forEach(([id,key])=>{const el=$(id);if(!el)return;const v=localStorage.getItem(key);if(v!==null&&Array.from(el.options).some(o=>o.value===v))el.value=v;if(el.dataset.generatorSettingBound==='yes')return;el.dataset.generatorSettingBound='yes';el.addEventListener('change',()=>localStorage.setItem(key,el.value));});
+  const statSelect=$('statSelect');
+  if(statSelect){statSelect.value=localStorage.getItem('statistic_turn')==='no'?'no':'yes';if(statSelect.dataset.generatorSettingBound!=='yes'){statSelect.dataset.generatorSettingBound='yes';statSelect.addEventListener('change',()=>localStorage.setItem('statistic_turn',statSelect.value==='yes'?'yes':'no'));}}
+  const modal=$('deleteAllDataModal'),code=$('deleteAllDataCode'),error=$('deleteAllDataError');
+  function close(){modal?.classList.remove('show');if(code)code.value='';if(error)error.textContent='';}
+  $('openDeleteAllDataModal')?.addEventListener('click',()=>{modal.classList.add('show');code?.focus();});
+  $('cancelDeleteAllData')?.addEventListener('click',close);
+  modal?.addEventListener('click',e=>{if(e.target===modal)close();});
+  $('confirmDeleteAllData')?.addEventListener('click',async()=>{
    const enteredCode=(code?.value||'').trim();
    if(!enteredCode){error.textContent='Введите код, полученный у администрации.';return;}
    const userToken=localStorage.getItem('userToken')||'';
@@ -876,15 +881,11 @@ applyTranslations();
    const expectedCode='del_'+userToken.slice(0,3)+'_'+userToken.slice(-3);
    if(enteredCode!==expectedCode){error.textContent='Неверный код. Проверьте его и попробуйте снова.';return;}
    const button=$('confirmDeleteAllData');if(button)button.disabled=true;
-   try{
-     // Удаляем только данные текущего сайта из localStorage.
-     localStorage.clear();
-     window.location.replace('index.html');
-   }catch(e){
-     error.textContent='Не удалось удалить локальные данные. Попробуйте ещё раз.';
-     if(button)button.disabled=false;
-   }
- });
+   try{localStorage.clear();window.location.replace('index.html');}
+   catch(e){error.textContent='Не удалось удалить локальные данные. Попробуйте ещё раз.';if(button)button.disabled=false;}
+  });
+ };
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
 initTokenButton('tok');
 document.getElementById('backBtn').onclick = () => {
