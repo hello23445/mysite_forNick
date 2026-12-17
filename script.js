@@ -1037,29 +1037,23 @@ function incrementCoins() {
         document.getElementById('coins').innerHTML = '<i style="user-select: none;">🪙</i>' + formatNumber(coins);
     }
 }
-document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('.card-header, .toggle-btn').forEach(element => {
-        element.addEventListener('click', (e) => {
-            if (e.target.closest('.toggle-btn') && e.currentTarget.classList.contains('card-header')) {
-                return;
-            }
-            const header = element.closest('.card-header');
-            const content = header.nextElementSibling;
-            const icon = header.querySelector('.toggle-btn i');
-            if (content.style.display === 'none' || content.style.display === '') {
-                content.style.display = 'block';
-                icon.classList.remove('fa-caret-down');
-                icon.classList.add('fa-caret-up');
-            } else {
-                content.style.display = 'none';
-                icon.classList.remove('fa-caret-up');
-                icon.classList.add('fa-caret-down');
-            }
-        });
-    });
-    const statSelect = document.getElementById('statSelect');
-    statSelect.value = localStorage.getItem('statistic_turn') || 'yes';
-});
+// Delegated accordion handling is independent of DOMContentLoaded timing.
+if (!window.__cardAccordionHandlerInstalled) {
+ window.__cardAccordionHandlerInstalled = true;
+ document.addEventListener('click', (event) => {
+   const trigger = event.target.closest('.card-header, .toggle-btn');
+   if (!trigger) return;
+   if (trigger.classList.contains('card-header') && event.target.closest('.toggle-btn')) return;
+   const header = trigger.classList.contains('card-header') ? trigger : trigger.closest('.card-header');
+   if (!header) return;
+   const content = header.nextElementSibling;
+   if (!content) return;
+   const opening = getComputedStyle(content).display === 'none';
+   content.style.display = opening ? 'block' : 'none';
+   const icon = header.querySelector('.toggle-btn i');
+   if (icon) { icon.classList.toggle('fa-caret-up', opening); icon.classList.toggle('fa-caret-down', !opening); }
+ });
+}
 const sideMenu = document.getElementById('sideMenu');
 const overlay = document.getElementById('overlay');
 const sideButtons = document.getElementById('sideButtons');
