@@ -167,8 +167,9 @@
                         <option value="video">Звук самого видео</option>
                     </select>
                     <input id="mockupAudioUpload" type="file" accept="audio/*" multiple style="display:none;">
+                    <input id="mockupExtractAudioVideo" type="file" accept="video/*" style="display:none;">
                     <button type="button" id="mockupAudioUploadButton" class="w-full mt-3 py-3 rounded-xl bg-indigo-600 text-white font-bold">Загрузить звук</button>
-                    <button type="button" id="mockupExtractAudioButton" class="w-full mt-2 py-3 rounded-xl bg-slate-700 text-white font-bold">Извлечь звук из видео</button>
+                    <button type="button" id="mockupExtractAudioButton" class="w-full mt-2 py-3 rounded-xl bg-slate-700 text-white font-bold">Извлечь звук из другого видео</button>
                     <p id="mockupAudioLimit" class="text-xs text-slate-400 mt-2">До 10 загруженных звуков.</p>
                 </div>
             </div>
@@ -193,8 +194,8 @@
                 </div>
             </div>
 
-            <div id="mockupVideoControls" class="w-full max-w-[420px] mt-4 px-4 py-3 rounded-2xl bg-slate-900/90 border border-slate-700 flex items-center gap-3" style="display:none;">
-                <button type="button" id="mockupVideoPlayPause" class="w-11 h-11 shrink-0 rounded-full bg-indigo-600 text-white text-xl font-bold">Ⅱ</button>
+            <div id="mockupVideoControls" class="w-full max-w-[420px] mt-3 px-3 py-2 flex items-center gap-3" style="display:none;">
+                <button type="button" id="mockupVideoPlayPause" class="w-10 h-10 shrink-0 flex items-center justify-center bg-transparent border-0 text-white hover:text-indigo-300 active:scale-95 transition" aria-label="Пауза"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
                 <span id="mockupVideoCurrentTime" class="text-xs text-white tabular-nums">0:00</span>
                 <input id="mockupVideoSeek" type="range" min="0" max="1000" value="0" class="flex-1 min-w-0 accent-indigo-500">
                 <span id="mockupVideoDuration" class="text-xs text-white tabular-nums">0:00</span>
@@ -992,62 +993,40 @@
     }
     function syncMockupVideoControls() {
         const active = mediaItems.find(item => item.id === currentMediaId);
-        const isVideo = !!active && active.type === 'video';
-        if (mockupVideoControls) mockupVideoControls.style.display = isVideo ? 'flex' : 'none';
-        if (!isVideo || !screenVideo.duration) return;
-        if (mockupVideoCurrentTime) mockupVideoCurrentTime.textContent = formatMediaTime(screenVideo.currentTime);
-        if (mockupVideoDuration) mockupVideoDuration.textContent = formatMediaTime(screenVideo.duration);
-        if (mockupVideoSeek && !mockupVideoSeek.matches(':active')) mockupVideoSeek.value = String(Math.round(screenVideo.currentTime / screenVideo.duration * 1000));
-        if (mockupVideoPlayPause) mockupVideoPlayPause.textContent = screenVideo.paused ? '▶' : 'Ⅱ';
+        const show = mediaItems.length > 0 && !!active && active.type === 'video';
+        if (mockupVideoControls) mockupVideoControls.style.display = show ? 'flex' : 'none';
+        if (!show) return;
+        if (Number.isFinite(screenVideo.duration) && screenVideo.duration > 0) {
+            if (mockupVideoCurrentTime) mockupVideoCurrentTime.textContent = formatMediaTime(screenVideo.currentTime);
+            if (mockupVideoDuration) mockupVideoDuration.textContent = formatMediaTime(screenVideo.duration);
+            if (mockupVideoSeek && !mockupVideoSeek.matches(':active')) mockupVideoSeek.value = String(Math.round(screenVideo.currentTime / screenVideo.duration * 1000));
+        }
+        if (mockupVideoPlayPause) {
+            const paused = screenVideo.paused;
+            mockupVideoPlayPause.setAttribute('aria-label', paused ? 'Продолжить' : 'Пауза');
+            mockupVideoPlayPause.innerHTML = paused ? '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>' : '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>';
+        }
     }
-    mockupVideoPlayPause?.addEventListener('click', function () {
-        if (screenVideo.paused) screenVideo.play().catch(() => {});
-        else screenVideo.pause();
-        syncMockupVideoControls();
-    });
-    mockupVideoSeek?.addEventListener('input', function () {
-        if (Number.isFinite(screenVideo.duration) && screenVideo.duration > 0) screenVideo.currentTime = Number(this.value) / 1000 * screenVideo.duration;
-    });
+    mockupVideoPlayPause?.addEventListener('click', function () { if (screenVideo.paused) screenVideo.play().catch(() => {}); else screenVideo.pause(); syncMockupVideoControls(); });
+    mockupVideoSeek?.addEventListener('input', function () { if (Number.isFinite(screenVideo.duration) && screenVideo.duration > 0) screenVideo.currentTime = Number(this.value) / 1000 * screenVideo.duration; });
     ['timeupdate','durationchange','play','pause','loadedmetadata','ended'].forEach(eventName => screenVideo.addEventListener(eventName, syncMockupVideoControls));
     function audioBufferToWav(buffer) {
-        const channels=buffer.numberOfChannels, rate=buffer.sampleRate, frames=buffer.length;
-        const bytes=44+frames*channels*2, output=new ArrayBuffer(bytes), view=new DataView(output);
+        const channels=buffer.numberOfChannels, rate=buffer.sampleRate, frames=buffer.length, bytes=44+frames*channels*2, output=new ArrayBuffer(bytes), view=new DataView(output);
         const write=(offset,value)=>{for(let i=0;i<value.length;i++)view.setUint8(offset+i,value.charCodeAt(i));};
-        write(0,'RIFF');view.setUint32(4,bytes-8,true);write(8,'WAVE');write(12,'fmt ');view.setUint32(16,16,true);
-        view.setUint16(20,1,true);view.setUint16(22,channels,true);view.setUint32(24,rate,true);
-        view.setUint32(28,rate*channels*2,true);view.setUint16(32,channels*2,true);view.setUint16(34,16,true);
-        write(36,'data');view.setUint32(40,frames*channels*2,true);
-        let offset=44;
-        for(let i=0;i<frames;i++)for(let ch=0;ch<channels;ch++){
-            const sample=Math.max(-1,Math.min(1,buffer.getChannelData(ch)[i]));
-            view.setInt16(offset,sample<0?sample*0x8000:sample*0x7fff,true);offset+=2;
-        }
-        return new Blob([output],{type:'audio/wav'});
+        write(0,'RIFF');view.setUint32(4,bytes-8,true);write(8,'WAVE');write(12,'fmt ');view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,channels,true);view.setUint32(24,rate,true);view.setUint32(28,rate*channels*2,true);view.setUint16(32,channels*2,true);view.setUint16(34,16,true);write(36,'data');view.setUint32(40,frames*channels*2,true);
+        let offset=44; for(let i=0;i<frames;i++)for(let ch=0;ch<channels;ch++){const sample=Math.max(-1,Math.min(1,buffer.getChannelData(ch)[i]));view.setInt16(offset,sample<0?sample*0x8000:sample*0x7fff,true);offset+=2;} return new Blob([output],{type:'audio/wav'});
     }
-    mockupExtractAudioButton?.addEventListener('click', async function () {
-        const item=mediaItems.find(entry=>entry.id===currentMediaId&&entry.type==='video');
-        if(!item){window.showMessage(lang==='ru'?'Сначала выберите видео.':'Select a video first.');return;}
+    async function extractAudioFromGalleryVideo(file) {
+        if (!file || !file.type.startsWith('video/')) return;
         const limit=localStorage.getItem('premium')==='yes'?20:10;
         if(uploadedMockupSounds.length>=limit){window.showMessage(lang==='ru'?'Достигнут лимит загруженных звуков.':'Audio upload limit reached.');return;}
-        const oldText=this.textContent;this.disabled=true;this.textContent=lang==='ru'?'Извлечение звука…':'Extracting audio…';
-        let context;
-        try{
-            context=new(window.AudioContext||window.webkitAudioContext)();
-            const decoded=await context.decodeAudioData(await item.blob.arrayBuffer());
-            const blob=audioBufferToWav(decoded);
-            const base=(item.name||'video').replace(/\.[^.]+$/,'');
-            const name=base+'-audio.wav';
-            uploadedMockupSounds.push({id:'sound-extracted-'+Date.now(),name:name,file:new File([blob],name,{type:'audio/wav'})});
-            renderMockupSoundControls(item);
-            mockupSoundChoice.value=uploadedMockupSounds[uploadedMockupSounds.length-1].id;
-            if(mockupAudioLimit)mockupAudioLimit.textContent='Загружено: '+uploadedMockupSounds.length+'/'+limit;
-            window.showMessage(lang==='ru'?'Звук извлечён и добавлен в список.':'Audio extracted and added.');
-        }catch(error){
-            console.error('Audio extraction failed:',error);
-            window.showMessage(lang==='ru'?'Не удалось извлечь звук. Возможно, формат видео не поддерживается.':'Could not extract audio. The video format may not be supported.');
-        }finally{if(context)await context.close().catch(()=>{});this.disabled=false;this.textContent=oldText;}
-    });
-
+        const oldText=mockupExtractAudioButton.textContent;mockupExtractAudioButton.disabled=true;mockupExtractAudioButton.textContent=lang==='ru'?'Извлечение звука…':'Extracting audio…';let context;
+        try{context=new(window.AudioContext||window.webkitAudioContext)();const decoded=await context.decodeAudioData(await file.arrayBuffer());const wav=audioBufferToWav(decoded);const base=(file.name||'video').replace(/\.[^.]+$/,'');const name=base+'-audio.wav';uploadedMockupSounds.push({id:'sound-extracted-'+Date.now(),name,file:new File([wav],name,{type:'audio/wav'})});renderMockupSoundControls(mediaItems.find(item=>item.id===currentMediaId));mockupSoundChoice.value=uploadedMockupSounds[uploadedMockupSounds.length-1].id;if(mockupAudioLimit)mockupAudioLimit.textContent='Загружено: '+uploadedMockupSounds.length+'/'+limit;window.showMessage(lang==='ru'?'Звук извлечён и добавлен в список.':'Audio extracted and added.');}
+        catch(error){console.error('Audio extraction failed:',error);window.showMessage(lang==='ru'?'Не удалось извлечь звук. Возможно, формат видео не поддерживается.':'Could not extract audio. The video format may not be supported.');}
+        finally{if(context)await context.close().catch(()=>{});mockupExtractAudioButton.disabled=false;mockupExtractAudioButton.textContent=oldText;}
+    }
+    mockupExtractAudioButton?.addEventListener('click',function(){if(mockupExtractAudioVideo){mockupExtractAudioVideo.value='';mockupExtractAudioVideo.click();}});
+    mockupExtractAudioVideo?.addEventListener('change',function(){const file=this.files&&this.files[0];if(file)extractAudioFromGalleryVideo(file);this.value='';});
     let mockupAudioContext = null;
     let mockupVideoAudioNode = null;
 
@@ -1413,6 +1392,7 @@
 
         currentMediaId = id;
         localStorage.setItem('mockup_active_media_id', id);
+        syncMockupVideoControls();
         renderMockupSoundControls(item);
 
         if (item.type === 'video') {
@@ -1500,6 +1480,7 @@
             if (next) await selectMedia(next.id, { skipSave: true });
         }
         renderLibrary();
+        syncMockupVideoControls();
     }
 
     function getKind(file) {
