@@ -622,13 +622,14 @@
 
     /* ========= 7. Функция отрисовки аватарки ========= */
     function drawAvatar() {
-      const previewWidth = Math.max(1, canvas.parentElement.clientWidth || previewArea.clientWidth || 1);
-      const previewHeight = Math.max(1, canvas.parentElement.clientHeight || previewArea.clientHeight || previewWidth);
-      const size = Math.max(1, Math.floor(Math.min(previewWidth, previewHeight, 640)));
-      canvas.width = size;
-      canvas.height = size;
+      const rect = previewArea.getBoundingClientRect();
+      const size = Math.max(1, Math.floor(Math.min(rect.width || 300, rect.height || 300, 640)));
+      const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(size * pixelRatio);
+      canvas.height = Math.round(size * pixelRatio);
       canvas.style.width = size + 'px';
       canvas.style.height = size + 'px';
+      ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
       ctx.clearRect(0, 0, size, size);
 
       ctx.save();
@@ -1481,6 +1482,6 @@
   <script src="apply_app_view.js"></script>
 <script src="site_enhancements.js"></script>
 
-<script>(function(){const p=document.getElementById('previewArea');if(!p)return;const apply=()=>{const fixed=(localStorage.getItem('avatarPreviewMode')||'fixed')==='fixed';p.style.position=fixed?'sticky':'relative';p.style.top=fixed?'8px':'auto';p.style.alignSelf='flex-start';p.style.zIndex=fixed?'5':'auto';};apply();})();</script>
+<script>(function(){const p=document.getElementById('previewArea');if(!p)return;const fixed=(localStorage.getItem('avatarPreviewMode')||'fixed')==='fixed';p.style.position=fixed?'sticky':'relative';p.style.top=fixed?'0':'auto';p.style.alignSelf='stretch';})();</script>
 </body>
 </html>
