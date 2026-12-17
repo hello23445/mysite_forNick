@@ -1566,7 +1566,7 @@
   let shown=Math.min(INITIAL,colors.length);
   function render(){
    colors.forEach((color,index)=>color.classList.toggle('qr-color-hidden',index>=shown));
-   button.hidden=shown>=colors.length;
+   button.style.display=shown>=colors.length?'none':'block';
    button.textContent="More"+(colors.length>shown?' ('+(colors.length-shown)+')':'');
   }
   button.addEventListener('click',()=>{shown=Math.min(colors.length,shown+STEP);render();});
