@@ -138,7 +138,7 @@
 
             <div class="glass p-5 rounded-2xl flex-shrink-0">
                 <h3 class="text-[10px] font-bold text-blue-400 mb-3 uppercase tracking-widest">3. Модель устройства</h3>
-                <div class="device-scroll grid grid-cols-1 gap-1" id="deviceList"></div>
+                <div class="mockup-device-tools"><input id="mockupDeviceSearch" type="search" placeholder="Умный поиск устройств…" autocomplete="off" aria-label="Поиск устройств"><div class="mockup-device-filters"><select id="mockupDeviceBrandFilter" aria-label="Фильтр бренда"><option value="all">Все бренды</option></select><select id="mockupDeviceTypeFilter" aria-label="Тип устройства"><option value="all">Все устройства</option><option value="smartphone">Смартфоны</option><option value="foldable">Складные</option></select></div><select id="mockupDeviceSort" aria-label="Сортировка устройств"><option value="default">Стандартный порядок</option><option value="az">Название: А—Я</option><option value="za">Название: Я—А</option></select></div><div class="device-scroll grid grid-cols-1 gap-1" id="deviceList"></div>
             </div>
 
             <div class="glass p-5 rounded-2xl flex-shrink-0">
@@ -1406,12 +1406,19 @@
     libraryCard.className = 'glass p-5 rounded-2xl flex-shrink-0 mockup-library-card';
     libraryCard.innerHTML =
         '<div class="mockup-library-head"><h3 class="text-[10px] font-bold text-blue-400 uppercase tracking-widest">' + t.library + '</h3><span id="mockupLibraryCount" class="mockup-library-count"></span><div class="mockup-library-nav"><button type="button" id="mockupMediaPrev">‹</button><button type="button" id="mockupMediaNext">›</button></div></div>' +
+        '<div class="mockup-library-tools"><select id="mockupMediaSort" aria-label="Сортировка файлов"><option value="manual">Порядок загрузки</option><option value="newest">Сначала новые</option><option value="oldest">Сначала старые</option><option value="name">По названию</option><option value="size">По размеру</option></select><div class="mockup-library-actions"><button type="button" id="mockupApplyAllSettings">ВСЕ</button><button type="button" id="mockupResetAllSettings">Сбросить все параметры</button><button type="button" id="mockupDeleteAllFiles">Удалить все файлы</button></div></div>' +
         '<div id="mockupMediaStrip" class="mockup-library-strip"><div class="mockup-library-empty">' + t.empty + '</div></div>';
     const uploadCard = dropZone.closest('.glass');
     if (uploadCard) uploadCard.after(libraryCard);
 
     const mediaStrip = libraryCard.querySelector('#mockupMediaStrip');
     const mediaCount = libraryCard.querySelector('#mockupLibraryCount');
+    const mockupLibraryStyle=document.createElement('style');
+    mockupLibraryStyle.textContent=`.mockup-device-tools{display:grid;gap:8px;margin:0 0 10px}.mockup-device-tools input,.mockup-device-tools select,.mockup-library-tools select{width:100%;min-width:0;background:#111c2e;color:#e2e8f0;border:1px solid #334155;border-radius:10px;padding:9px 10px;font-size:11px;outline:none}.mockup-device-filters{display:grid;grid-template-columns:1fr 1fr;gap:7px}.mockup-device-tools input:focus,.mockup-device-tools select:focus,.mockup-library-tools select:focus{border-color:#60a5fa}.mockup-device-no-results{padding:14px;text-align:center;color:#94a3b8;font-size:11px}.mockup-library-tools{display:grid;gap:9px;margin:12px 0}.mockup-library-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.mockup-library-actions button{min-height:36px;padding:7px 8px;border:1px solid #334155;border-radius:9px;background:#17243a;color:#e2e8f0;font-size:10px;font-weight:700}.mockup-library-actions button:disabled{opacity:.4;cursor:not-allowed}#mockupApplyAllSettings{background:#1d4ed8;border-color:#2563eb;color:#fff}#mockupDeleteAllFiles{color:#fca5a5;border-color:rgba(248,113,113,.35)}.mockup-library-item{position:relative}.mockup-library-item.mockup-dragging{opacity:.4}.mockup-library-item.mockup-drop-target{outline:2px solid #60a5fa;outline-offset:3px;border-radius:12px}.mockup-library-reorder{display:flex;justify-content:center;gap:5px;margin-top:5px}.mockup-library-reorder button{width:28px;height:26px;border:1px solid #334155;border-radius:7px;background:#17243a;color:#e2e8f0;font-size:12px}.mockup-library-reorder button:disabled{opacity:.3}@media(max-width:420px){.mockup-library-actions button{font-size:9px;padding:6px 4px}}`;
+    document.head.appendChild(mockupLibraryStyle);
+    const mediaSortSelect=libraryCard.querySelector('#mockupMediaSort'),applyAllSettingsBtn=libraryCard.querySelector('#mockupApplyAllSettings'),resetAllSettingsBtn=libraryCard.querySelector('#mockupResetAllSettings'),deleteAllFilesBtn=libraryCard.querySelector('#mockupDeleteAllFiles');
+    let mediaSortMode='manual',draggedMediaId=null;
+ 
     libraryCard.querySelector('#mockupMediaPrev').addEventListener('click', function () {
         mediaStrip.scrollBy({ left: -180, behavior: 'smooth' });
     });
@@ -1427,6 +1434,29 @@
     sendBtn.after(shareAllBtn);
     // Keep the existing model/color/position controls, but remember their current values per media item.
     const deviceButtons = Array.from(document.querySelectorAll('#deviceList button'));
+    (function initMockupDeviceTools(){
+      const list=document.getElementById('deviceList'),search=document.getElementById('mockupDeviceSearch'),brand=document.getElementById('mockupDeviceBrandFilter'),type=document.getElementById('mockupDeviceTypeFilter'),sort=document.getElementById('mockupDeviceSort');
+      if(!list||!search||!brand||!type||!sort)return;
+      const buttons=Array.from(list.querySelectorAll('button')),original=new Map(buttons.map((b,i)=>[b,i]));
+      const headers=Array.from(list.children).filter(el=>el.tagName!=='BUTTON');
+      const groups=[];
+      headers.forEach(header=>{const group={header,category:header.textContent.replace(/[━\s]/g,'').trim(),buttons:[]};let node=header.nextElementSibling;while(node&&node.tagName==='BUTTON'){group.buttons.push(node);node=node.nextElementSibling;}if(group.buttons.length)groups.push(group);});
+      [...new Set(buttons.map(b=>b.dataset.deviceBrand||'').filter(Boolean))].forEach(value=>{const o=document.createElement('option');o.value=value;o.textContent=value;brand.appendChild(o);});
+      const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+      function apply(){
+        const tokens=norm(search.value).split(/\s+/).filter(Boolean),selectedBrand=brand.value,selectedType=type.value,mode=sort.value;
+        groups.forEach(group=>{
+          const visible=[];
+          group.buttons.forEach(button=>{const name=button.dataset.deviceName||button.textContent.trim(),b=button.dataset.deviceBrand||group.category,t=button.dataset.deviceType||'smartphone',hay=norm(name+' '+b+' '+t),match=tokens.every(token=>hay.includes(token))&&(selectedBrand==='all'||b===selectedBrand)&&(selectedType==='all'||t===selectedType);button.hidden=!match;if(match)visible.push(button);});
+          visible.sort((a,b)=>{if(mode==='default')return original.get(a)-original.get(b);const cmp=(a.dataset.deviceName||a.textContent).localeCompare(b.dataset.deviceName||b.textContent,undefined,{numeric:true,sensitivity:'base'});return mode==='za'?-cmp:cmp;});
+          group.header.hidden=!visible.length;visible.forEach(button=>list.appendChild(button));
+        });
+        groups.forEach(group=>{if(!group.header.hidden)list.insertBefore(group.header,group.buttons.find(button=>!button.hidden)||null);});
+        let empty=list.querySelector('.mockup-device-no-results');if(!buttons.some(button=>!button.hidden)){if(!empty){empty=document.createElement('div');empty.className='mockup-device-no-results';empty.textContent="Устройства не найдены";list.appendChild(empty);}}else if(empty)empty.remove();
+      }
+      search.addEventListener('input',apply);[brand,type,sort].forEach(el=>el.addEventListener('change',apply));apply();
+    })();
+ 
     const firstUsableDevice = deviceButtons.find(function (button) { return !button.disabled; });
     const initiallyActiveDevice = deviceButtons.find(function (button) { return button.classList.contains('active-btn') && !button.disabled; });
     selectedDeviceName = (initiallyActiveDevice || firstUsableDevice) ? (initiallyActiveDevice || firstUsableDevice).textContent.trim() : null;
@@ -1515,10 +1545,22 @@
         }
     }
 
+
+    function getSortedMockupMediaItems(){const items=mediaItems.slice();if(mediaSortMode==='newest')items.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));else if(mediaSortMode==='oldest')items.sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));else if(mediaSortMode==='name')items.sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),undefined,{numeric:true,sensitivity:'base'}));else if(mediaSortMode==='size')items.sort((a,b)=>(b.size||0)-(a.size||0));else items.sort((a,b)=>(a.orderIndex??mediaItems.indexOf(a))-(b.orderIndex??mediaItems.indexOf(b)));return items;}
+    async function persistMockupMediaOrder(){for(let i=0;i<mediaItems.length;i++){mediaItems[i].orderIndex=i;try{await dbRequest('readwrite','put',recordForStorage(mediaItems[i]));}catch(error){console.error('Could not save media order',error);}}}
+    async function moveMockupMedia(sourceId,targetId){if(mediaSortMode!=='manual'||!sourceId||!targetId||sourceId===targetId)return;const from=mediaItems.findIndex(x=>x.id===sourceId),to=mediaItems.findIndex(x=>x.id===targetId);if(from<0||to<0)return;const [moved]=mediaItems.splice(from,1);mediaItems.splice(to,0,moved);await persistMockupMediaOrder();renderLibrary();}
+    mediaSortSelect?.addEventListener('change',function(){mediaSortMode=this.value||'manual';renderLibrary();});
+    applyAllSettingsBtn?.addEventListener('click',async function(){if(!currentMediaId||!mediaItems.length)return;const previous=window.__mockupApplyToAll;window.__mockupApplyToAll=true;try{await saveCurrentSettings();}finally{window.__mockupApplyToAll=previous;}if(typeof window.showMessage==='function')await window.showMessage("Текущие параметры применены ко всем загруженным материалам.");renderLibrary();});
+    resetAllSettingsBtn?.addEventListener('click',async function(){if(!mediaItems.length||!window.confirm(t.confirmReset))return;const first=Array.from(document.querySelectorAll('#deviceList button')).find(b=>!b.disabled);const defaults={device:first?(first.dataset.deviceName||first.textContent.trim()):selectedDeviceName,color:'#1c1c1e',backgroundColor:'#0b0f19',position:defaultPositionName};for(const item of mediaItems){item.settings=Object.assign({},defaults);try{await dbRequest('readwrite','put',recordForStorage(item));}catch(error){console.error(error);}}if(currentMediaId)await selectMedia(currentMediaId,{skipSave:true});renderLibrary();});
+    deleteAllFilesBtn?.addEventListener('click',async function(){if(!mediaItems.length||!window.confirm(t.confirmDelete))return;const old=mediaItems.slice();mediaItems=[];currentMediaId=null;localStorage.removeItem('mockup_active_media_id');screenVideo.pause();screenVideo.removeAttribute('src');screenVideo.load();screenVideo.style.display='none';screenBg.style.visibility='visible';screenBg.style.backgroundImage=defaultBackground;stopMockupPreviewAudio();for(const item of old){try{await dbRequest('readwrite','delete',item.id);}catch(error){console.error(error);}try{URL.revokeObjectURL(item.url);}catch(error){}}renderLibrary();syncMockupVideoControls();});
+ 
     function renderLibrary() {
         mediaStrip.innerHTML = '';
         const limit = getLimit();
         mediaCount.textContent = t.count + ': ' + mediaItems.length + '/' + limit + ' · ' + t.totalSize + ': ' + formatMockupBytes(getMockupItemsSize(mediaItems));
+        if(applyAllSettingsBtn)applyAllSettingsBtn.disabled=!mediaItems.length||!currentMediaId;
+        if(resetAllSettingsBtn)resetAllSettingsBtn.disabled=!mediaItems.length;
+        if(deleteAllFilesBtn)deleteAllFilesBtn.disabled=!mediaItems.length;
         if (!mediaItems.length) {
             const empty = document.createElement('div');
             empty.className = 'mockup-library-empty';
@@ -1528,7 +1570,7 @@
             return;
         }
 
-        mediaItems.forEach(function (item) {
+        getSortedMockupMediaItems().forEach(function (item, displayIndex, displayItems) {
             const wrapper = document.createElement('div');
             wrapper.className = 'mockup-library-item';
             wrapper.dataset.createdAt = String(item.createdAt || 0);
@@ -1565,6 +1607,18 @@
                 select.appendChild(kind);
             }
 
+
+            wrapper.draggable=mediaSortMode==='manual';wrapper.dataset.mediaId=item.id;
+            wrapper.addEventListener('dragstart',event=>{if(mediaSortMode!=='manual'){event.preventDefault();return;}draggedMediaId=item.id;wrapper.classList.add('mockup-dragging');if(event.dataTransfer){event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain',item.id);}});
+            wrapper.addEventListener('dragend',()=>{wrapper.classList.remove('mockup-dragging');mediaStrip.querySelectorAll('.mockup-drop-target').forEach(el=>el.classList.remove('mockup-drop-target'));draggedMediaId=null;});
+            wrapper.addEventListener('dragover',event=>{if(mediaSortMode!=='manual'||!draggedMediaId||draggedMediaId===item.id)return;event.preventDefault();wrapper.classList.add('mockup-drop-target');});
+            wrapper.addEventListener('dragleave',()=>wrapper.classList.remove('mockup-drop-target'));
+            wrapper.addEventListener('drop',event=>{if(mediaSortMode!=='manual'||!draggedMediaId||draggedMediaId===item.id)return;event.preventDefault();wrapper.classList.remove('mockup-drop-target');moveMockupMedia(draggedMediaId,item.id);});
+            const reorder=document.createElement('div');reorder.className='mockup-library-reorder';reorder.style.display=mediaSortMode==='manual'?'flex':'none';
+            const moveUp=document.createElement('button');moveUp.type='button';moveUp.textContent='↑';moveUp.title="Переместить выше";moveUp.disabled=displayIndex===0;moveUp.addEventListener('click',()=>moveMockupMedia(item.id,displayItems[displayIndex-1]?.id));
+            const moveDown=document.createElement('button');moveDown.type='button';moveDown.textContent='↓';moveDown.title="Переместить ниже";moveDown.disabled=displayIndex===displayItems.length-1;moveDown.addEventListener('click',()=>moveMockupMedia(item.id,displayItems[displayIndex+1]?.id));
+            reorder.appendChild(moveUp);reorder.appendChild(moveDown);
+ 
             const remove = document.createElement('button');
             remove.type = 'button';
             remove.className = 'mockup-library-remove';
@@ -1577,7 +1631,7 @@
                 removeMedia(item.id);
             });
 
-            wrapper.appendChild(select);wrapper.appendChild(remove);mediaStrip.appendChild(wrapper);
+            wrapper.appendChild(select);wrapper.appendChild(remove);wrapper.appendChild(reorder);mediaStrip.appendChild(wrapper);
         });
         updateShareButtons();
     }
