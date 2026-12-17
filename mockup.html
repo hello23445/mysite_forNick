@@ -992,7 +992,10 @@
         }
     }
     mockupSoundEnabled?.addEventListener('change', function () {
-        if (mockupSoundOptions) mockupSoundOptions.style.display = this.value === 'on' ? 'block' : 'none';
+        renderMockupSoundControls(mediaItems.find(item => item.id === currentMediaId));
+    });
+    mockupSoundChoice?.addEventListener('change', function () {
+        if (screenVideo) screenVideo.muted = !(mockupSoundEnabled?.value === 'on' && this.value === 'video');
     });
     mockupAudioUploadButton?.addEventListener('click', () => mockupAudioUpload?.click());
     mockupAudioUpload?.addEventListener('change', function () {
@@ -1722,7 +1725,7 @@ function formatMockupBytes(bytes) {
         try {
             // Start playback immediately while the user's Share tap is still active.
             // iOS Safari may reject play() when it is first called after async canvas rendering.
-            screenVideo.muted = true;
+            screenVideo.muted = !(soundEnabled && soundChoice === 'video');
             screenVideo.loop = false;
             const initialPlay = screenVideo.paused ? screenVideo.play() : Promise.resolve();
             if (screenVideo.readyState < 2) await waitFor(screenVideo, 'loadeddata', 15000);
