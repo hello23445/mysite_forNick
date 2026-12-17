@@ -1018,14 +1018,57 @@
         write(0,'RIFF');view.setUint32(4,bytes-8,true);write(8,'WAVE');write(12,'fmt ');view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,channels,true);view.setUint32(24,rate,true);view.setUint32(28,rate*channels*2,true);view.setUint16(32,channels*2,true);view.setUint16(34,16,true);write(36,'data');view.setUint32(40,frames*channels*2,true);
         let offset=44; for(let i=0;i<frames;i++)for(let ch=0;ch<channels;ch++){const sample=Math.max(-1,Math.min(1,buffer.getChannelData(ch)[i]));view.setInt16(offset,sample<0?sample*0x8000:sample*0x7fff,true);offset+=2;} return new Blob([output],{type:'audio/wav'});
     }
+    async function getVideoFileDuration(file) {
+        const url = URL.createObjectURL(file);
+        return new Promise((resolve, reject) => {
+            const video = document.createElement('video');
+            video.preload = 'metadata';
+            const cleanup = () => { video.removeAttribute('src'); video.load(); URL.revokeObjectURL(url); };
+            video.onloadedmetadata = () => {
+                const duration = video.duration;
+                cleanup();
+                if (Number.isFinite(duration) && duration > 0) resolve(duration);
+                else reject(new Error('Invalid source video duration'));
+            };
+            video.onerror = () => { cleanup(); reject(new Error('Cannot read source video duration')); };
+            video.src = url;
+        });
+    }
     async function extractAudioFromGalleryVideo(file) {
         if (!file || !file.type.startsWith('video/')) return;
         const limit=localStorage.getItem('premium')==='yes'?20:10;
         if(uploadedMockupSounds.length>=limit){window.showMessage(lang==='ru'?'Достигнут лимит загруженных звуков.':'Audio upload limit reached.');return;}
         const oldText=mockupExtractAudioButton.textContent;mockupExtractAudioButton.disabled=true;mockupExtractAudioButton.textContent=lang==='ru'?'Извлечение звука…':'Extracting audio…';let context;
-        try{context=new(window.AudioContext||window.webkitAudioContext)();const decoded=await context.decodeAudioData(await file.arrayBuffer());const wav=audioBufferToWav(decoded);const base=(file.name||'video').replace(/\.[^.]+$/,'');const name=base+'-audio.wav';uploadedMockupSounds.push({id:'sound-extracted-'+Date.now(),name,file:new File([wav],name,{type:'audio/wav'})});renderMockupSoundControls(mediaItems.find(item=>item.id===currentMediaId));mockupSoundChoice.value=uploadedMockupSounds[uploadedMockupSounds.length-1].id;updateMockupPreviewSound();if(mockupAudioLimit)mockupAudioLimit.textContent='Загружено: '+uploadedMockupSounds.length+'/'+limit;window.showMessage(lang==='ru'?'Звук извлечён и добавлен в список.':'Audio extracted and added.');}
-        catch(error){console.error('Audio extraction failed:',error);window.showMessage(lang==='ru'?'Не удалось извлечь звук. Возможно, формат видео не поддерживается.':'Could not extract audio. The video format may not be supported.');}
-        finally{if(context)await context.close().catch(()=>{});mockupExtractAudioButton.disabled=false;mockupExtractAudioButton.textContent=oldText;}
+        try {
+            const sourceVideoDuration = await getVideoFileDuration(file);
+            const selectedVideosDuration = await getAllowedMockupSoundDuration();
+            const allowedDuration = selectedVideosDuration > 0 ? Math.min(sourceVideoDuration, selectedVideosDuration) : sourceVideoDuration;
+            context = new (window.AudioContext || window.webkitAudioContext)();
+            const decoded = await context.decodeAudioData(await file.arrayBuffer());
+            const finalDuration = Math.min(decoded.duration, allowedDuration);
+            if (!Number.isFinite(finalDuration) || finalDuration <= 0) throw new Error('Invalid extracted audio duration');
+            const frameCount = Math.max(1, Math.floor(finalDuration * decoded.sampleRate));
+            const trimmed = context.createBuffer(decoded.numberOfChannels, frameCount, decoded.sampleRate);
+            for (let channel = 0; channel < decoded.numberOfChannels; channel++) {
+                trimmed.copyToChannel(decoded.getChannelData(channel).subarray(0, frameCount), channel);
+            }
+            const wav = audioBufferToWav(trimmed);
+            const base=(file.name||'video').replace(/\.[^.]+$/,'');
+            const name=base+'-audio.wav';
+            uploadedMockupSounds.push({id:'sound-extracted-'+Date.now(),name,file:new File([wav],name,{type:'audio/wav'})});
+            renderMockupSoundControls(mediaItems.find(item=>item.id===currentMediaId));
+            mockupSoundChoice.value=uploadedMockupSounds[uploadedMockupSounds.length-1].id;
+            updateMockupPreviewSound();
+            if(mockupAudioLimit)mockupAudioLimit.textContent='Загружено: '+uploadedMockupSounds.length+'/'+limit;
+            window.showMessage(lang==='ru'?'Звук извлечён и ограничен длительностью самого короткого видео.':'Audio extracted and limited to the shortest video duration.');
+        } catch(error) {
+            console.error('Audio extraction failed:',error);
+            window.showMessage(lang==='ru'?'Не удалось извлечь звук. Возможно, формат видео не поддерживается.':'Could not extract audio. The video format may not be supported.');
+        } finally {
+            if(context)await context.close().catch(()=>{});
+            mockupExtractAudioButton.disabled=false;
+            mockupExtractAudioButton.textContent=oldText;
+        }
     }
     mockupExtractAudioButton?.addEventListener('click',function(){if(mockupExtractAudioVideo){mockupExtractAudioVideo.value='';mockupExtractAudioVideo.click();}});
     mockupExtractAudioVideo?.addEventListener('change',function(){const file=this.files&&this.files[0];if(file)extractAudioFromGalleryVideo(file);this.value='';});
@@ -1054,7 +1097,6 @@
         if (!enabled || selected === 'video') {
             stopMockupPreviewAudio();
             if (screenVideo) screenVideo.muted = !enabled;
-            if (enabled && screenVideo && screenVideo.paused) screenVideo.play().catch(() => {});
             return;
         }
         const sound = uploadedMockupSounds.find(entry => entry.id === selected);
@@ -1063,10 +1105,7 @@
             if (screenVideo) screenVideo.muted = true;
             return;
         }
-        if (screenVideo) {
-            screenVideo.muted = true;
-            if (screenVideo.paused) screenVideo.play().catch(() => {});
-        }
+        if (screenVideo) screenVideo.muted = true;
         if (mockupPreviewSoundId !== sound.id || !mockupPreviewAudio) {
             stopMockupPreviewAudio();
             mockupPreviewSoundId = sound.id;
@@ -1075,11 +1114,22 @@
             mockupPreviewAudio.loop = true;
             mockupPreviewAudio.preload = 'auto';
         }
+        syncMockupPreviewAudioPlayback();
+    }
+    function syncMockupPreviewAudioPlayback() {
+        if (!mockupPreviewAudio) return;
+        if (!screenVideo || screenVideo.paused || screenVideo.ended) {
+            mockupPreviewAudio.pause();
+            if (screenVideo?.ended) mockupPreviewAudio.currentTime = 0;
+            return;
+        }
         mockupPreviewAudio.play().catch(error => {
             console.warn('Selected mockup audio preview could not start:', error);
-            window.showMessage(lang === 'ru' ? 'Нажмите ещё раз на выбранный звук, чтобы начать воспроизведение.' : 'Tap the selected sound again to start playback.');
         });
     }
+    ['play','pause','ended'].forEach(eventName => {
+        screenVideo.addEventListener(eventName, syncMockupPreviewAudioPlayback);
+    });
 
 
     let mockupTrimmedSoundId = null;
