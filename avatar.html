@@ -621,9 +621,13 @@
 
     /* ========= 7. Функция отрисовки аватарки ========= */
     function drawAvatar() {
-      const size = Math.min(canvas.parentElement.clientWidth, canvas.parentElement.clientHeight);
+      const previewWidth = Math.max(1, canvas.parentElement.clientWidth || previewArea.clientWidth || 1);
+      const previewHeight = Math.max(1, canvas.parentElement.clientHeight || previewArea.clientHeight || previewWidth);
+      const size = Math.max(1, Math.floor(Math.min(previewWidth, previewHeight, 640)));
       canvas.width = size;
       canvas.height = size;
+      canvas.style.width = size + 'px';
+      canvas.style.height = size + 'px';
       ctx.clearRect(0, 0, size, size);
 
       ctx.save();
@@ -1445,6 +1449,16 @@
       const icon = grayscaleCheckbox.querySelector('i');
       icon.className = isChecked ? 'fa-solid fa-toggle-off' : 'fa-solid fa-toggle-on';
       drawAvatar();
+    if (window.ResizeObserver && previewArea) {
+      let resizeFrame = 0;
+      const avatarResizeObserver = new ResizeObserver(() => {
+        cancelAnimationFrame(resizeFrame);
+        resizeFrame = requestAnimationFrame(() => drawAvatar());
+      });
+      avatarResizeObserver.observe(previewArea);
+    } else {
+      window.addEventListener('resize', () => drawAvatar(), { passive: true });
+    }
     });
   </script>
 
