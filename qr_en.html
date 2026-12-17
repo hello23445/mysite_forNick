@@ -854,7 +854,7 @@
           const host = type === "vk" ? "vk.com" : "max.ru";
           const linkPattern = type === "vk" ? new RegExp("^(https?://)?(www\\.|m\\.)?vk\\.com/\\S+$","i") : new RegExp("^(https?://)?(www\\.)?max\\.ru/\\S+$","i");
           if (linkPattern.test(inputValue)) {
-            qrText = /^https?:\\/\\//i.test(inputValue) ? inputValue : "https://" + inputValue;
+            qrText = (inputValue.toLowerCase().startsWith("http://") || inputValue.toLowerCase().startsWith("https://")) ? inputValue : "https://" + inputValue;
           } else {
             const username = inputValue.replace(/^@/, "");
             if (!validateInput(urlInput, /^[A-Za-z0-9_.-]{2,64}$/, type === "vk" ? "Enter a VKontakte short profile name." : "Enter a MAX username.")) {
