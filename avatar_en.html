@@ -288,8 +288,9 @@
     }
   
     @media (max-width: 600px) {
-      body.site-avatar-tools-hidden .container { justify-content: center !important; align-items: center !important; }
-      body.site-avatar-tools-hidden .preview { flex: 1 1 auto !important; width: 100% !important; height: auto !important; min-height: 0 !important; }
+      body.site-avatar-tools-hidden .container { flex-direction: column !important; justify-content: center !important; align-items: stretch !important; width: 100% !important; height: 100% !important; }
+      body.site-avatar-tools-hidden .preview { flex: 1 1 100% !important; align-self: stretch !important; display: flex !important; justify-content: center !important; align-items: center !important; width: 100% !important; height: 100% !important; min-height: 0 !important; }
+      body.site-avatar-tools-hidden #avatarCanvas { display: block; margin: auto; }
     }
 </style>
 </head>
@@ -646,6 +647,7 @@
       document.body.classList.add('site-avatar-tools-hidden');
       toolsPanel.style.display = 'none';
       openToolsButton.style.display = 'block';
+      requestAnimationFrame(() => drawAvatar());
       if (localStorage.getItem('created_profiles')) {
         localStorage.setItem('created_profiles', String(Number(localStorage.getItem('created_profiles')) + 1));
       } else {
@@ -656,6 +658,7 @@
       document.body.classList.remove('site-avatar-tools-hidden');
       toolsPanel.style.display = 'block';
       openToolsButton.style.display = 'none';
+      requestAnimationFrame(() => drawAvatar());
     });
 
     /* ========= 7. Function to draw avatar ========= */
