@@ -1665,6 +1665,9 @@ function formatMockupBytes(bytes) {
         let recorder = null;
         let stream = null;
         let videoCanvas = null;
+        let audioDestination = null;
+        let uploadedAudioSource = null;
+        let videoAudioConnected = false;
 
         function waitFor(target, eventName, timeoutMs) {
             return new Promise(function (resolve, reject) {
@@ -1801,9 +1804,6 @@ function formatMockupBytes(bytes) {
                 return MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(type);
             }) || '';
             stream = videoCanvas.captureStream(24);
-            let audioDestination = null;
-            let uploadedAudioSource = null;
-            let videoAudioConnected = false;
             const soundEnabled = mockupSoundEnabled?.value === 'on';
             const soundChoice = mockupSoundChoice?.value || 'video';
             if (soundEnabled) {
