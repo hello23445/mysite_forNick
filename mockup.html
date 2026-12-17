@@ -992,6 +992,7 @@
         }
     }
     mockupSoundEnabled?.addEventListener('change', function () {
+        if (screenVideo) screenVideo.muted = !(this.value === 'on' && mockupSoundChoice?.value === 'video');
         renderMockupSoundControls(mediaItems.find(item => item.id === currentMediaId));
     });
     mockupSoundChoice?.addEventListener('change', function () {
