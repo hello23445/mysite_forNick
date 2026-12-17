@@ -31,7 +31,7 @@
     };
   }
 
-  const emojiPattern = new RegExp('\\\\p{Extended_Pictographic}', 'u');
+  const emojiPattern = new RegExp('\\p{Extended_Pictographic}', 'u');
   function applyDecorationSort() {
     const mode = localStorage.getItem(page.startsWith('nickname') ? 'nicknameDecorationSort' : 'descriptionDecorationSort') || 'all';
     document.querySelectorAll('.decorated-list button, #decorated-list button').forEach(button => {
@@ -57,6 +57,7 @@
     observer.observe(document.body, { childList: true, subtree: true });
   }
 
+  function recordShare(key) { localStorage.setItem(key, String(Number(localStorage.getItem(key) || 0) + 1)); }
   function shareText(text, title) {
     if (!text) return;
     if (navigator.share) {
@@ -77,6 +78,7 @@
       if ((localStorage.getItem('nicknameShareMode') || 'telegram') !== 'other') return;
       event.preventDefault();
       event.stopImmediatePropagation();
+      recordShare('shared_nicknames');
       shareText(document.getElementById('final-nickname')?.textContent || '', 'Nickname');
     }, true);
   }
@@ -86,6 +88,7 @@
       if ((localStorage.getItem('descriptionShareMode') || 'telegram') !== 'other') return;
       event.preventDefault();
       event.stopImmediatePropagation();
+      recordShare('shared_descriptions');
       shareText(document.getElementById('result')?.textContent || '', 'Description');
     }, true);
   }
