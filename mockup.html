@@ -1923,6 +1923,14 @@ function formatMockupBytes(bytes) {
             window.showMessage(t.noMedia);
             return;
         }
+        // Resume WebAudio synchronously during the user's first Share tap (important on iOS).
+        if (items[0].type === 'video' && mockupSoundEnabled?.value === 'on' && (window.AudioContext || window.webkitAudioContext)) {
+            try {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                mockupAudioContext = mockupAudioContext || new AudioContextClass();
+                mockupAudioContext.resume().catch(function () {});
+            } catch (error) { console.warn('Audio output is unavailable:', error); }
+        }
 
         const button = shareAll ? shareAllBtn : sendBtn;
         const key = items.map(function (item) { return item.id; }).join('|') + (shareAll ? '|all' : '|single');
