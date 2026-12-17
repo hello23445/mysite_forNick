@@ -868,7 +868,20 @@ applyTranslations();
  const modal=$('deleteAllDataModal'),code=$('deleteAllDataCode'),error=$('deleteAllDataError');
  function close(){modal?.classList.remove('show');if(code)code.value='';if(error)error.textContent='';}
  $('openDeleteAllDataModal')?.addEventListener('click',()=>{modal.classList.add('show');code?.focus();});$('cancelDeleteAllData')?.addEventListener('click',close);modal?.addEventListener('click',e=>{if(e.target===modal)close();});
- $('confirmDeleteAllData')?.addEventListener('click',()=>{if(!(code?.value||'').trim()){error.textContent='Введите код, полученный у администрации.';return;}error.textContent='Проверка кода не настроена. Удаление не выполнено — обратитесь к администрации.';});
+ $('confirmDeleteAllData')?.addEventListener('click',async()=>{
+   const enteredCode=(code?.value||'').trim();
+   if(!enteredCode){error.textContent='Введите код, полученный у администрации.';return;}
+   const verify=window.verifyAdminDataDeletionCode;
+   if(typeof verify!=='function'){error.textContent='Проверка кода пока недоступна. Обратитесь к администрации; данные не удалены.';return;}
+   const button=$('confirmDeleteAllData');if(button)button.disabled=true;
+   try{
+     const approved=await verify(enteredCode);
+     if(!approved){error.textContent='Неверный или просроченный код.';return;}
+     localStorage.clear();
+     window.location.replace('index.html');
+   }catch(e){error.textContent='Не удалось проверить код. Попробуйте позже.';}
+   finally{if(button)button.disabled=false;}
+ });
 })();
 initTokenButton('tok');
 document.getElementById('backBtn').onclick = () => {
