@@ -855,6 +855,7 @@
             const sharedCount = Number(localStorage.getItem('shared_mockups') || 0) + 1;
             localStorage.setItem('shared_mockups', String(sharedCount));
         });
+        if (!window.__mockupStatsEarlyGuard) { const nativeSet=Storage.prototype.setItem; Storage.prototype.setItem=function(k,v){if(this===localStorage&&localStorage.getItem('statistic_turn')==='no'&&['created_mockups','shared_mockups'].includes(String(k)))return;return nativeSet.call(this,k,v);};window.__mockupStatsEarlyGuard=true; }
         const createdMockupsCount = Number(localStorage.getItem('created_mockups') || 0) + 1;
         localStorage.setItem('created_mockups', String(createdMockupsCount));
         if (window.Telegram?.WebApp) {
