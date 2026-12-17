@@ -4471,7 +4471,7 @@
 
   <script>(function(){const keys=new Set(['created_lego','created_mockups','shared_mockups']);const nativeSet=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(this===localStorage&&(localStorage.getItem('statistic_turn')==='no'||(String(k)==='created_lego'&&localStorage.getItem('legoStatsEnabled')==='no'))&&keys.has(String(k)))return;return nativeSet.call(this,k,v);};})();</script>
   <script>
-    if (localStorage.getItem('created_lego'){
+    if (localStorage.getItem('created_lego')){
         localStorage.setItem('created_lego', String(Number(localStorage.getItem('created_lego')) + 1));
     }
     else{
