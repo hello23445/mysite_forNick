@@ -979,6 +979,75 @@
     const mockupAudioUploadButton = document.getElementById('mockupAudioUploadButton');
     const mockupAudioLimit = document.getElementById('mockupAudioLimit');
     const uploadedMockupSounds = [];
+    const mockupExtractAudioButton = document.getElementById('mockupExtractAudioButton');
+    const mockupVideoControls = document.getElementById('mockupVideoControls');
+    const mockupVideoPlayPause = document.getElementById('mockupVideoPlayPause');
+    const mockupVideoSeek = document.getElementById('mockupVideoSeek');
+    const mockupVideoCurrentTime = document.getElementById('mockupVideoCurrentTime');
+    const mockupVideoDuration = document.getElementById('mockupVideoDuration');
+    function formatMediaTime(seconds) {
+        if (!Number.isFinite(seconds)) return '0:00';
+        const value = Math.max(0, Math.floor(seconds));
+        return Math.floor(value / 60) + ':' + String(value % 60).padStart(2, '0');
+    }
+    function syncMockupVideoControls() {
+        const active = mediaItems.find(item => item.id === currentMediaId);
+        const isVideo = !!active && active.type === 'video';
+        if (mockupVideoControls) mockupVideoControls.style.display = isVideo ? 'flex' : 'none';
+        if (!isVideo || !screenVideo.duration) return;
+        if (mockupVideoCurrentTime) mockupVideoCurrentTime.textContent = formatMediaTime(screenVideo.currentTime);
+        if (mockupVideoDuration) mockupVideoDuration.textContent = formatMediaTime(screenVideo.duration);
+        if (mockupVideoSeek && !mockupVideoSeek.matches(':active')) mockupVideoSeek.value = String(Math.round(screenVideo.currentTime / screenVideo.duration * 1000));
+        if (mockupVideoPlayPause) mockupVideoPlayPause.textContent = screenVideo.paused ? '▶' : 'Ⅱ';
+    }
+    mockupVideoPlayPause?.addEventListener('click', function () {
+        if (screenVideo.paused) screenVideo.play().catch(() => {});
+        else screenVideo.pause();
+        syncMockupVideoControls();
+    });
+    mockupVideoSeek?.addEventListener('input', function () {
+        if (Number.isFinite(screenVideo.duration) && screenVideo.duration > 0) screenVideo.currentTime = Number(this.value) / 1000 * screenVideo.duration;
+    });
+    ['timeupdate','durationchange','play','pause','loadedmetadata','ended'].forEach(eventName => screenVideo.addEventListener(eventName, syncMockupVideoControls));
+    function audioBufferToWav(buffer) {
+        const channels=buffer.numberOfChannels, rate=buffer.sampleRate, frames=buffer.length;
+        const bytes=44+frames*channels*2, output=new ArrayBuffer(bytes), view=new DataView(output);
+        const write=(offset,value)=>{for(let i=0;i<value.length;i++)view.setUint8(offset+i,value.charCodeAt(i));};
+        write(0,'RIFF');view.setUint32(4,bytes-8,true);write(8,'WAVE');write(12,'fmt ');view.setUint32(16,16,true);
+        view.setUint16(20,1,true);view.setUint16(22,channels,true);view.setUint32(24,rate,true);
+        view.setUint32(28,rate*channels*2,true);view.setUint16(32,channels*2,true);view.setUint16(34,16,true);
+        write(36,'data');view.setUint32(40,frames*channels*2,true);
+        let offset=44;
+        for(let i=0;i<frames;i++)for(let ch=0;ch<channels;ch++){
+            const sample=Math.max(-1,Math.min(1,buffer.getChannelData(ch)[i]));
+            view.setInt16(offset,sample<0?sample*0x8000:sample*0x7fff,true);offset+=2;
+        }
+        return new Blob([output],{type:'audio/wav'});
+    }
+    mockupExtractAudioButton?.addEventListener('click', async function () {
+        const item=mediaItems.find(entry=>entry.id===currentMediaId&&entry.type==='video');
+        if(!item){window.showMessage(lang==='ru'?'Сначала выберите видео.':'Select a video first.');return;}
+        const limit=localStorage.getItem('premium')==='yes'?20:10;
+        if(uploadedMockupSounds.length>=limit){window.showMessage(lang==='ru'?'Достигнут лимит загруженных звуков.':'Audio upload limit reached.');return;}
+        const oldText=this.textContent;this.disabled=true;this.textContent=lang==='ru'?'Извлечение звука…':'Extracting audio…';
+        let context;
+        try{
+            context=new(window.AudioContext||window.webkitAudioContext)();
+            const decoded=await context.decodeAudioData(await item.blob.arrayBuffer());
+            const blob=audioBufferToWav(decoded);
+            const base=(item.name||'video').replace(/\.[^.]+$/,'');
+            const name=base+'-audio.wav';
+            uploadedMockupSounds.push({id:'sound-extracted-'+Date.now(),name:name,file:new File([blob],name,{type:'audio/wav'})});
+            renderMockupSoundControls(item);
+            mockupSoundChoice.value=uploadedMockupSounds[uploadedMockupSounds.length-1].id;
+            if(mockupAudioLimit)mockupAudioLimit.textContent='Загружено: '+uploadedMockupSounds.length+'/'+limit;
+            window.showMessage(lang==='ru'?'Звук извлечён и добавлен в список.':'Audio extracted and added.');
+        }catch(error){
+            console.error('Audio extraction failed:',error);
+            window.showMessage(lang==='ru'?'Не удалось извлечь звук. Возможно, формат видео не поддерживается.':'Could not extract audio. The video format may not be supported.');
+        }finally{if(context)await context.close().catch(()=>{});this.disabled=false;this.textContent=oldText;}
+    });
+
     let mockupAudioContext = null;
     let mockupVideoAudioNode = null;
 
