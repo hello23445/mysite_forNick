@@ -1329,28 +1329,21 @@
     }
 
     async function saveCurrentSettings() {
-        if (localStorage.getItem('projectSaveEnabled') === 'no') return true;
-        if (!currentMediaId) return;
+        if (!currentMediaId) return true;
         const item = mediaItems.find(function (entry) { return entry.id === currentMediaId; });
-        if (!item) return;
+        if (!item) return true;
         const settings = getCurrentSettings();
+        const targets = window.__mockupApplyToAll ? mediaItems : [item];
+        for (const media of targets) media.settings = Object.assign({}, settings);
+        if (localStorage.getItem('projectSaveEnabled') === 'no') return true;
         try {
-            if (window.__mockupApplyToAll) {
-                for (const media of mediaItems) {
-                    media.settings = Object.assign({}, settings);
-                    await dbRequest('readwrite', 'put', recordForStorage(media));
-                }
-            } else {
-                item.settings = settings;
-                await dbRequest('readwrite', 'put', recordForStorage(item));
-            }
+            for (const media of targets) await dbRequest('readwrite', 'put', recordForStorage(media));
         } catch (error) {
             console.error('Could not save mockup settings:', error);
             return false;
         }
         return true;
     }
-
     window.addEventListener('mockup:apply-current-settings-to-all', async function (event) {
         const success = await saveCurrentSettings();
         if (event.detail && typeof event.detail.resolve === 'function') event.detail.resolve(success);
@@ -1414,10 +1407,13 @@
     const mediaStrip = libraryCard.querySelector('#mockupMediaStrip');
     const mediaCount = libraryCard.querySelector('#mockupLibraryCount');
     const mockupLibraryStyle=document.createElement('style');
-    mockupLibraryStyle.textContent=`.mockup-device-tools{display:grid;gap:8px;margin:0 0 10px}.mockup-device-tools input,.mockup-device-tools select,.mockup-library-tools select{width:100%;min-width:0;background:#111c2e;color:#e2e8f0;border:1px solid #334155;border-radius:10px;padding:9px 10px;font-size:11px;outline:none}.mockup-device-filters{display:grid;grid-template-columns:1fr 1fr;gap:7px}.mockup-device-tools input:focus,.mockup-device-tools select:focus,.mockup-library-tools select:focus{border-color:#60a5fa}.mockup-device-no-results{padding:14px;text-align:center;color:#94a3b8;font-size:11px}.mockup-library-tools{display:grid;gap:9px;margin:12px 0}.mockup-library-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.mockup-library-actions button{min-height:36px;padding:7px 8px;border:1px solid #334155;border-radius:9px;background:#17243a;color:#e2e8f0;font-size:10px;font-weight:700}.mockup-library-actions button:disabled{opacity:.4;cursor:not-allowed}#mockupApplyAllSettings{background:#1d4ed8;border-color:#2563eb;color:#fff}#mockupDeleteAllFiles{color:#fca5a5;border-color:rgba(248,113,113,.35)}.mockup-library-item{position:relative}.mockup-library-item.mockup-dragging{opacity:.4}.mockup-library-item.mockup-drop-target{outline:2px solid #60a5fa;outline-offset:3px;border-radius:12px}.mockup-library-reorder{position:absolute;left:5px;right:5px;bottom:5px;display:flex;justify-content:center;gap:5px;margin:0;z-index:4;pointer-events:none}.mockup-library-reorder button{width:28px;height:26px;border:1px solid #64748b;border-radius:7px;background:rgba(15,23,42,.92);color:#e2e8f0;font-size:12px;pointer-events:auto}.mockup-library-reorder button:disabled{opacity:.3}@media(max-width:420px){.mockup-library-actions button{font-size:9px;padding:6px 4px}}`;
+    mockupLibraryStyle.textContent=`.mockup-device-tools{display:grid;gap:8px;margin:0 0 10px}.mockup-device-tools input,.mockup-device-tools select,.mockup-library-tools select{width:100%;min-width:0;background:#111c2e;color:#e2e8f0;border:1px solid #334155;border-radius:10px;padding:9px 10px;font-size:11px;outline:none}.mockup-device-filters{display:grid;grid-template-columns:1fr 1fr;gap:7px}.mockup-device-tools input:focus,.mockup-device-tools select:focus,.mockup-library-tools select:focus{border-color:#60a5fa}.mockup-device-no-results{padding:14px;text-align:center;color:#94a3b8;font-size:11px}.mockup-library-tools{display:grid;gap:9px;margin:12px 0}.mockup-library-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.mockup-library-actions button{min-height:36px;padding:7px 8px;border:1px solid #334155;border-radius:9px;background:#17243a;color:#e2e8f0;font-size:10px;font-weight:700}.mockup-library-actions button:disabled{opacity:.4;cursor:not-allowed}#mockupApplyAllSettings{background:#1d4ed8;border-color:#2563eb;color:#fff}#mockupApplyAllSettings.is-active{background:#15803d;border-color:#22c55e;color:#fff;box-shadow:0 0 0 2px rgba(34,197,94,.2)}#mockupDeleteAllFiles{color:#fca5a5;border-color:rgba(248,113,113,.35)}.mockup-library-item{position:relative}.mockup-library-item.mockup-dragging{opacity:.4}.mockup-library-item.mockup-drop-target{outline:2px solid #60a5fa;outline-offset:3px;border-radius:12px}.mockup-library-reorder{position:absolute;left:5px;right:5px;bottom:5px;display:flex;justify-content:center;gap:5px;margin:0;z-index:4;pointer-events:none}.mockup-library-reorder button{width:28px;height:26px;border:1px solid #64748b;border-radius:7px;background:rgba(15,23,42,.92);color:#e2e8f0;font-size:12px;pointer-events:auto}.mockup-library-reorder button:disabled{opacity:.3}@media(max-width:420px){.mockup-library-actions button{font-size:9px;padding:6px 4px}}`;
     document.head.appendChild(mockupLibraryStyle);
     const mediaSortSelect=libraryCard.querySelector('#mockupMediaSort'),applyAllSettingsBtn=libraryCard.querySelector('#mockupApplyAllSettings'),resetAllSettingsBtn=libraryCard.querySelector('#mockupResetAllSettings'),deleteAllFilesBtn=libraryCard.querySelector('#mockupDeleteAllFiles');
+    window.__mockupApplyToAll = localStorage.getItem('mockup_apply_to_all') === 'yes';
+    function syncApplyAllButton(){if(!applyAllSettingsBtn)return;applyAllSettingsBtn.classList.toggle('is-active',!!window.__mockupApplyToAll);applyAllSettingsBtn.setAttribute('aria-pressed',window.__mockupApplyToAll?'true':'false');applyAllSettingsBtn.textContent=window.__mockupApplyToAll?'ВСЕ ✓':'ВСЕ';}
     let mediaSortMode='manual',draggedMediaId=null;
+    syncApplyAllButton();
  
     libraryCard.querySelector('#mockupMediaPrev').addEventListener('click', function () {
         mediaStrip.scrollBy({ left: -180, behavior: 'smooth' });
@@ -1550,7 +1546,7 @@
     async function persistMockupMediaOrder(){for(let i=0;i<mediaItems.length;i++){mediaItems[i].orderIndex=i;try{await dbRequest('readwrite','put',recordForStorage(mediaItems[i]));}catch(error){console.error('Could not save media order',error);}}}
     async function moveMockupMedia(sourceId,targetId){if(mediaSortMode!=='manual'||!sourceId||!targetId||sourceId===targetId)return;const from=mediaItems.findIndex(x=>x.id===sourceId),to=mediaItems.findIndex(x=>x.id===targetId);if(from<0||to<0)return;const [moved]=mediaItems.splice(from,1);mediaItems.splice(to,0,moved);await persistMockupMediaOrder();renderLibrary();}
     mediaSortSelect?.addEventListener('change',function(){mediaSortMode=this.value||'manual';renderLibrary();});
-    applyAllSettingsBtn?.addEventListener('click',async function(){if(!currentMediaId||!mediaItems.length)return;const settings=getCurrentSettings();for(const item of mediaItems){item.settings=Object.assign({},settings);try{await dbRequest('readwrite','put',recordForStorage(item));}catch(error){console.error(error);}}if(typeof window.showMessage==='function')await window.showMessage("Текущие параметры применены ко всем загруженным материалам.");renderLibrary();});
+    applyAllSettingsBtn?.addEventListener('click',async function(){if(!currentMediaId||!mediaItems.length)return;window.__mockupApplyToAll=!window.__mockupApplyToAll;localStorage.setItem('mockup_apply_to_all',window.__mockupApplyToAll?'yes':'no');if(window.__mockupApplyToAll)await saveCurrentSettings();syncApplyAllButton();if(typeof window.showMessage==='function')await window.showMessage("Текущие параметры применены ко всем загруженным материалам.");renderLibrary();});
     resetAllSettingsBtn?.addEventListener('click',async function(){if(!mediaItems.length||!window.confirm(t.confirmReset))return;const first=Array.from(document.querySelectorAll('#deviceList button')).find(b=>!b.disabled);const defaults={device:first?(first.dataset.deviceName||first.textContent.trim()):selectedDeviceName,color:'#1c1c1e',backgroundColor:'#0b0f19',position:defaultPositionName};for(const item of mediaItems){item.settings=Object.assign({},defaults);try{await dbRequest('readwrite','put',recordForStorage(item));}catch(error){console.error(error);}}if(currentMediaId)await selectMedia(currentMediaId,{skipSave:true});renderLibrary();});
     deleteAllFilesBtn?.addEventListener('click',async function(){if(!mediaItems.length||!window.confirm(t.confirmDelete))return;const old=mediaItems.slice();mediaItems=[];currentMediaId=null;localStorage.removeItem('mockup_active_media_id');screenVideo.pause();screenVideo.removeAttribute('src');screenVideo.load();screenVideo.style.display='none';screenBg.style.visibility='visible';screenBg.style.backgroundImage=defaultBackground;stopMockupPreviewAudio();for(const item of old){try{await dbRequest('readwrite','delete',item.id);}catch(error){console.error(error);}try{URL.revokeObjectURL(item.url);}catch(error){}}renderLibrary();syncMockupVideoControls();});
  
