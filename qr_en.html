@@ -762,7 +762,7 @@
       <div class="qr-preview-wrapper">
         <div id="qrcode" class="qr-preview"></div>
         <div id="warningMessage"></div>
-        <button class="backButton" id="shareQRBtnEn" style="display: none;">Share QR code</button>
+        <button class="backButton" id="shareQRBtn" style="display: none;">Share QR code</button>
         <button class="backButton" id="backButton" style="display: none;" onclick="goBack()">Back</button>
       </div>
     </div>
@@ -1158,7 +1158,7 @@
           applyFrameStyle(qrcodeDiv.querySelector('canvas'));
           // Ensure Share button is visible and correctly gated after each generation
           (function(){
-            const shareBtn = document.getElementById('shareQRBtnEn');
+            const shareBtn = document.getElementById('shareQRBtn');
             if (!shareBtn) return;
             shareBtn.style.display = 'inline-block';
             const isPremium = localStorage.getItem('premium') === 'yes';
@@ -1477,7 +1477,7 @@
 
     // Setup Share QR button and premium gating (EN)
     (function(){
-      const shareBtn = document.getElementById('shareQRBtnEn');
+      const shareBtn = document.getElementById('shareQRBtn');
       function updateShareBtn() {
         const isPremium = localStorage.getItem('premium') === 'yes';
         if (!shareBtn) return;
