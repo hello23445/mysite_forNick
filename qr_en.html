@@ -682,6 +682,7 @@
           <div class="color-option" style="background-color: #2f4f4f" data-color="#2f4f4f"></div>
           <div class="color-option" style="background-color: #9acd32" data-color="#9acd32"></div>
         </div>
+        <button type="button" class="qr-more-colors" data-palette-target="colorPalette">More</button>
         <label>QR Code Background Color:</label>
         <div class="mockup-color-banner" id="qrBackgroundColorBanner"><span class="mockup-color-swatch"></span><strong>Selected color: White</strong><code>#FFFFFF</code></div><div class="color-palette" id="backgroundColorPalette">
           <div class="color-option" style="background-color: #666666" data-color="#666666"></div>
@@ -758,6 +759,7 @@
           <div class="color-option" style="background-color: #2f4f4f" data-color="#2f4f4f"></div>
           <div class="color-option" style="background-color: #9acd32" data-color="#9acd32"></div>
         </div>
+        <button type="button" class="qr-more-colors" data-palette-target="backgroundColorPalette">More</button>
       </div>
       <div class="qr-preview-wrapper">
         <div id="qrcode" class="qr-preview"></div>
@@ -1549,5 +1551,29 @@
 <script>
 (function(){const field=document.getElementById('urlInput');if(field){field.maxLength=localStorage.getItem('premium')==='yes'?500:250;}})();
 </script>
+<style>
+.qr-more-colors{display:block;width:100%;margin:-2px 0 14px;padding:8px 12px;border:1px solid var(--primary-color,#3b82f6);border-radius:9px;background:transparent;color:var(--primary-color,#60a5fa);font-size:12px;font-weight:700;cursor:pointer}
+.qr-more-colors:active{transform:scale(.99)}
+.color-palette .color-option.qr-color-hidden{display:none!important}
+</style>
+<script>
+(function(){
+ const INITIAL=12,STEP=12;
+ document.querySelectorAll('.qr-more-colors').forEach(button=>{
+  const palette=document.getElementById(button.dataset.paletteTarget);
+  if(!palette)return;
+  const colors=Array.from(palette.querySelectorAll('.color-option'));
+  let shown=Math.min(INITIAL,colors.length);
+  function render(){
+   colors.forEach((color,index)=>color.classList.toggle('qr-color-hidden',index>=shown));
+   button.hidden=shown>=colors.length;
+   button.textContent="More"+(colors.length>shown?' ('+(colors.length-shown)+')':'');
+  }
+  button.addEventListener('click',()=>{shown=Math.min(colors.length,shown+STEP);render();});
+  render();
+ });
+})();
+</script>
+
 <script src="generator_settings_runtime.js"></script>
 </body>
