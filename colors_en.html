@@ -156,7 +156,7 @@
       }
     }
   
-    .share-color-btn { display:block; width:100%; margin-top:12px; padding:12px 16px; border:0; border-radius:8px; background:#fff; color:#222; font-weight:700; cursor:pointer; }
+    .share-color-btn { flex:0 0 42px; width:42px; height:42px; display:inline-flex; align-items:center; justify-content:center; margin:0; padding:0; border:0; border-radius:10px; background:rgba(255,255,255,.18); color:var(--picker-action-color,#fff); font-size:1.15rem; cursor:pointer; touch-action:manipulation; } .share-color-btn:active { transform:scale(.96); }
 </style>
 </head>
 <body>
@@ -171,7 +171,7 @@
     </div>
     <div class="input-group">
       <input type="text" class="hex" value="#ff1717" maxlength="30">
-      <button class="copy-btn" title="Copy"><i class="fa-solid fa-copy"></i></button>
+      <button type="button" class="share-color-btn" id="shareColorBtn" title="Share color" aria-label="Share color"><i class="fa-solid fa-share-nodes" aria-hidden="true"></i></button><button class="copy-btn" title="Copy"><i class="fa-solid fa-copy"></i></button>
     </div>
     <div class="alpha-overlay">
       <div class="checkerboard"></div>
@@ -179,7 +179,7 @@
     </div>
     <canvas id="svCanvas" height="300"></canvas>
     <canvas id="hueCanvas" height="30"></canvas>
-    <button type="button" class="share-color-btn" id="shareColorBtn">Share color</button>
+    
     <button class="next-btn">Next</button>
   </div>
 
