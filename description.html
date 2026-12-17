@@ -1406,7 +1406,13 @@ function getFormatStyle() {
   return style;
 }
 
+let previewRenderTimer = null;
 function updatePreview() {
+  const delay = Math.max(0, Number(localStorage.getItem('descriptionPreviewDelay') || 0)) * 1000;
+  if (delay > 0) { clearTimeout(previewRenderTimer); previewRenderTimer = setTimeout(renderDescriptionPreview, delay); return; }
+  renderDescriptionPreview();
+}
+function renderDescriptionPreview() {
   let text = descriptionInput.value
   if (selectedEmoji) {
     text = `${selectedDecorationLeft ? selectedEmoji : ''} ${text} ${selectedDecorationRight ? selectedEmoji : ''}`;
