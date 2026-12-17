@@ -286,7 +286,12 @@
         width: 100px;
       }
     }
-  </style>
+  
+    @media (max-width: 600px) {
+      body.site-avatar-tools-hidden .container { justify-content: center !important; align-items: center !important; }
+      body.site-avatar-tools-hidden .preview { flex: 1 1 auto !important; width: 100% !important; height: auto !important; min-height: 0 !important; }
+    }
+</style>
 </head>
 <body>
 
@@ -638,6 +643,7 @@
 
     /* ========= 6. Handling show/hide tools panel ========= */
     hideToolsButton.addEventListener('click', () => {
+      document.body.classList.add('site-avatar-tools-hidden');
       toolsPanel.style.display = 'none';
       openToolsButton.style.display = 'block';
       if (localStorage.getItem('created_profiles')) {
@@ -647,6 +653,7 @@
       }
     });
     openToolsButton.addEventListener('click', () => {
+      document.body.classList.remove('site-avatar-tools-hidden');
       toolsPanel.style.display = 'block';
       openToolsButton.style.display = 'none';
     });
@@ -1496,5 +1503,38 @@
   </script>
   <script src="apply_app_view.js"></script>
 <script src="site_enhancements.js"></script>
+<script>
+(function(){
+ const preview=document.getElementById('previewArea');
+ const container=document.querySelector('.container');
+ const tools=document.getElementById('toolsPanel');
+ if(!preview||!container||!tools)return;
+ const mobile=window.matchMedia('(max-width: 600px)');
+ const set=(el,prop,value)=>el.style.setProperty(prop,value,'important');
+ function apply(){
+   const pinned=(localStorage.getItem('avatarPreviewMode')||'fixed')==='fixed';
+   if(mobile.matches){
+     if(pinned){
+       set(document.body,'height','100dvh');set(document.body,'min-height','0');set(document.body,'overflow','hidden');
+       set(container,'height','calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))');set(container,'min-height','0');set(container,'max-height','calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))');set(container,'overflow','hidden');
+       set(preview,'position','relative');set(preview,'flex','0 0 40vh');set(tools,'height','auto');set(tools,'max-height','none');set(tools,'min-height','0');set(tools,'overflow-y','auto');set(tools,'flex','1 1 auto');
+     }else{
+       set(document.body,'height','auto');set(document.body,'min-height','100%');set(document.body,'overflow-y','auto');set(document.body,'overflow-x','hidden');
+       set(container,'height','auto');set(container,'min-height','100vh');set(container,'max-height','none');set(container,'overflow','visible');
+       set(preview,'position','relative');set(preview,'flex','0 0 40vh');set(tools,'height','auto');set(tools,'max-height','none');set(tools,'min-height','auto');set(tools,'overflow-y','visible');set(tools,'flex','0 0 auto');
+     }
+   }else{
+     set(document.body,'height','100%');set(document.body,'overflow','hidden');
+     set(container,'height','90%');set(container,'overflow','hidden');
+     set(preview,'position',pinned?'sticky':'relative');set(preview,'top',pinned?'0':'auto');
+     set(tools,'overflow-y',pinned?'auto':'visible');
+   }
+ }
+ apply();
+ mobile.addEventListener?.('change',apply);
+ window.addEventListener('resize',apply,{passive:true});
+})();
+</script>
+<script src="generator_settings_runtime.js"></script>
 </body>
 </html>
