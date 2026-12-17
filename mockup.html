@@ -1491,7 +1491,9 @@ function formatMockupBytes(bytes) {
             };
 
             try {
-                await dbRequest('readwrite', 'put', recordForStorage(item));
+                if (localStorage.getItem('projectSaveEnabled') !== 'no') {
+                    await dbRequest('readwrite', 'put', recordForStorage(item));
+                }
                 mediaItems.push(item);
                 added++;
             } catch (error) {
@@ -1957,6 +1959,11 @@ function formatMockupBytes(bytes) {
 
     async function loadLibrary() {
         try {
+            if (localStorage.getItem('projectSaveEnabled') === 'no') {
+                mediaItems = [];
+                renderLibrary();
+                return;
+            }
             const allRecords = await dbRequest('readonly', 'getAll');
             for (const legacyRecord of (allRecords || [])) {
                 if (!Number(legacyRecord.createdAt)) {
@@ -1964,7 +1971,8 @@ function formatMockupBytes(bytes) {
                     await dbRequest('readwrite', 'put', legacyRecord);
                 }
             }
-            const cutoff = Date.now() - 10 * 60 * 1000;
+            const retentionMinutes = Math.max(1, Number(localStorage.getItem('projectRetentionMinutes') || 10));
+            const cutoff = Date.now() - retentionMinutes * 60 * 1000;
             const records = (allRecords || []).filter(function (record) {
                 return Number(record.createdAt || 0) >= cutoff;
             });
