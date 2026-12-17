@@ -1476,5 +1476,7 @@
   </script>
   <script src="apply_app_view.js"></script>
 <script src="site_enhancements.js"></script>
+
+<script>(function(){const p=document.getElementById('previewArea');if(!p)return;const apply=()=>{const fixed=(localStorage.getItem('avatarPreviewMode')||'fixed')==='fixed';p.style.position=fixed?'sticky':'relative';p.style.top=fixed?'8px':'auto';p.style.alignSelf='flex-start';p.style.zIndex=fixed?'5':'auto';};apply();})();</script>
 </body>
 </html>
