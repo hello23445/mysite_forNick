@@ -1,6 +1,6 @@
 // script.js
 // Statistics opt-out: prevent new local statistic counters and uploads when disabled.
-const STATISTIC_STORAGE_KEYS = new Set(['created_nicknames','created_descriptions','created_profiles','created_lego','created_fonts','created_ascii_arts','created_qr_codes','created_musics','created_mockups','copied_color_codes','copied_nicknames','copied_descriptions','shared_nicknames','shared_descriptions','shared_qr_codes','shared_mockups','usage_day','usage_week','usage_month','last_day','last_week','last_month','copied_arts','shared_avatars','copied_fonts','shared_music','nick_story','desc_story']);
+const STATISTIC_STORAGE_KEYS = new Set(['created_nicknames','created_descriptions','created_profiles','created_lego','created_fonts','created_ascii_arts','created_qr_codes','created_musics','created_mockups','copied_color_codes','shared_colors','copied_nicknames','copied_descriptions','shared_nicknames','shared_descriptions','shared_qr_codes','shared_mockups','usage_day','usage_week','usage_month','last_day','last_week','last_month','copied_arts','shared_avatars','copied_fonts','shared_music','nick_story','desc_story']);
 const GENERATOR_STATISTIC_KEYS = {
  nickname: new Set(['created_nicknames','nick_story','copied_nicknames','shared_nicknames']),
  description: new Set(['created_descriptions','desc_story','copied_descriptions','shared_descriptions']),
