@@ -254,7 +254,12 @@
         width: 100px;
       }
     }
-  </style>
+  
+    @media (max-width: 600px) {
+      body.site-avatar-tools-hidden .container { justify-content: center !important; align-items: center !important; }
+      body.site-avatar-tools-hidden .preview { flex: 1 1 auto !important; width: 100% !important; height: auto !important; min-height: 0 !important; }
+    }
+</style>
 </head>
 <body>
   
@@ -1515,5 +1520,6 @@
  window.addEventListener('resize',apply,{passive:true});
 })();
 </script>
+<script src="generator_settings_runtime.js"></script>
 </body>
 </html>
