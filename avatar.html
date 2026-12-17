@@ -515,7 +515,7 @@
         el.addEventListener('blur', () => {
           try {
             if (containsBadWordsLocal(el.value || '')) {
-              showModal('Поле содержит недопустимые слова.');
+              if (typeof window.showUnifiedForbiddenWordsModal === 'function') window.showUnifiedForbiddenWordsModal(); else showModal('Поле содержит недопустимые слова.');
               el.value = '';
               try { if (typeof drawAvatar === 'function') drawAvatar(); } catch(e) {}
             }
