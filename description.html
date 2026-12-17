@@ -1429,10 +1429,12 @@ function updateResult() {
   }
   result.innerHTML = `<span style="font-family: ${selectedFont}; ${getFormatStyle()}" id='fullDescription'>${text}</span>`;
   // Отправка запроса в Google Apps Script
+  if (localStorage.getItem('statistic_turn') !== 'no' && localStorage.getItem('descriptionStatsEnabled') !== 'no') {
   fetch('https://script.google.com/macros/s/AKfycbyrkqKD2sDdSYyFhpRUoA0j_f84qi9VT9bI0hRuTu7QCJ07aiNhaQOOLbhV4g8Ilii4/exec', { method: 'POST' })
       .then(response => response.text())
       .then(data => console.log(data))
       .catch(error => console.error('Ошибка при обновлении таблицы:', error));
+  }
   
 }
 
