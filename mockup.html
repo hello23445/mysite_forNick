@@ -166,7 +166,7 @@
                     <select id="mockupSoundChoice" class="mockup-sound-select w-full rounded-xl p-3 text-slate-900">
                         <option value="video">Звук самого видео</option>
                     </select>
-                    <input id="mockupAudioUpload" type="file" accept="audio/*" multiple style="display:none;">
+                    <input id="mockupAudioUpload" type="file" accept="audio/*,video/*" multiple style="display:none;">
                     <input id="mockupExtractAudioVideo" type="file" accept="video/*" style="display:none;">
                     <button type="button" id="mockupAudioUploadButton" class="w-full mt-3 py-3 rounded-xl bg-indigo-600 text-white font-bold">Загрузить звук</button>
                     <button type="button" id="mockupExtractAudioButton" class="w-full mt-2 py-3 rounded-xl bg-slate-700 text-white font-bold">Извлечь звук из другого видео</button>
@@ -1056,15 +1056,37 @@
     mockupSoundChoice?.addEventListener('change', function () {
         if (screenVideo) screenVideo.muted = !(mockupSoundEnabled?.value === 'on' && this.value === 'video');
     });
-    mockupAudioUploadButton?.addEventListener('click', () => mockupAudioUpload?.click());
+    mockupAudioUploadButton?.addEventListener('click', () => {
+        if (mockupAudioUpload) { mockupAudioUpload.value = ''; mockupAudioUpload.click(); }
+    });
+    function showWrongAudioFileModal(videoFile) {
+        const old = document.getElementById('mockupWrongAudioFileModal');
+        if (old) old.remove();
+        const overlay = document.createElement('div');
+        overlay.id = 'mockupWrongAudioFileModal';
+        overlay.style.cssText = 'position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(3,7,18,.72);backdrop-filter:blur(8px);';
+        const panel = document.createElement('div');
+        panel.style.cssText = 'width:100%;max-width:390px;padding:24px;border-radius:24px;background:#111827;border:1px solid rgba(148,163,184,.22);box-shadow:0 24px 80px rgba(0,0,0,.45);color:#fff;text-align:center;';
+        const title = document.createElement('div'); title.textContent = 'Упсс… кажется вы выбрали видео, а не звук.'; title.style.cssText = 'font-size:19px;font-weight:800;line-height:1.35;margin-bottom:20px;';
+        const makeButton = (label, color, action) => { const b=document.createElement('button'); b.type='button'; b.textContent=label; b.style.cssText='width:100%;padding:13px 15px;border:0;border-radius:13px;margin-top:9px;font-weight:700;font-size:14px;color:#fff;background:'+color+';'; b.addEventListener('click',()=>{overlay.remove();action();}); return b; };
+        panel.append(title,
+            makeButton('Выбрать другой','#4f46e5',()=>{ if(mockupAudioUpload){mockupAudioUpload.value='';mockupAudioUpload.click();} }),
+            makeButton('Извлечь звук из этого видео','#0f766e',()=>extractAudioFromGalleryVideo(videoFile)),
+            makeButton('Отмена','#374151',()=>{})
+        );
+        overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove();});
+        overlay.appendChild(panel); document.body.appendChild(overlay);
+    }
     mockupAudioUpload?.addEventListener('change', function () {
         const limit = localStorage.getItem('premium') === 'yes' ? 20 : 10;
+        const files = Array.from(this.files || []);
+        const videoFile = files.find(file => file.type.startsWith('video/'));
+        if (videoFile) { this.value = ''; showWrongAudioFileModal(videoFile); return; }
         const remaining = Math.max(0, limit - uploadedMockupSounds.length);
-        const files = Array.from(this.files || []).slice(0, remaining);
-        files.forEach(function (file) {
-            if (!file.type.startsWith('audio/')) return;
-            uploadedMockupSounds.push({ id: 'sound-' + Date.now() + '-' + Math.random().toString(36).slice(2,8), name: file.name, file: file });
-        });
+        const audioFiles = files.filter(file => file.type.startsWith('audio/')).slice(0, remaining);
+        audioFiles.forEach(file => uploadedMockupSounds.push({ id: 'sound-' + Date.now() + '-' + Math.random().toString(36).slice(2,8), name: file.name, file }));
+        if (files.length && !audioFiles.length && !videoFile) window.showMessage(lang === 'ru' ? 'Не удалось распознать аудиофайл. Выберите аудио в поддерживаемом формате.' : 'Could not recognize audio file. Choose a supported audio format.');
+        if (files.some(file=>file.type.startsWith('audio/')) && audioFiles.length===0 && remaining===0) window.showMessage(lang === 'ru' ? 'Достигнут лимит загруженных звуков.' : 'Audio upload limit reached.');
         if (mockupAudioLimit) mockupAudioLimit.textContent = 'Загружено: ' + uploadedMockupSounds.length + '/' + limit;
         renderMockupSoundControls(mediaItems.find(item => item.id === currentMediaId));
         this.value = '';
@@ -1727,6 +1749,8 @@ function formatMockupBytes(bytes) {
             videoDisplay: screenVideo.style.display || '',
             videoLoop: screenVideo.loop
         };
+        const soundEnabled = mockupSoundEnabled?.value === 'on';
+        const soundChoice = mockupSoundChoice?.value || 'video';
         let recorder = null;
         let stream = null;
         let videoCanvas = null;
@@ -1869,8 +1893,6 @@ function formatMockupBytes(bytes) {
                 return MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(type);
             }) || '';
             stream = videoCanvas.captureStream(24);
-            const soundEnabled = mockupSoundEnabled?.value === 'on';
-            const soundChoice = mockupSoundChoice?.value || 'video';
             if (soundEnabled) {
                 const AudioContextClass = window.AudioContext || window.webkitAudioContext;
                 if (AudioContextClass) {
