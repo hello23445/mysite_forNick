@@ -624,12 +624,11 @@
     function drawAvatar() {
       const rect = previewArea.getBoundingClientRect();
       const size = Math.max(1, Math.floor(Math.min(rect.width || 300, rect.height || 300, 640)));
-      const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.round(size * pixelRatio);
-      canvas.height = Math.round(size * pixelRatio);
+      canvas.width = size;
+      canvas.height = size;
       canvas.style.width = size + 'px';
       canvas.style.height = size + 'px';
-      ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, size, size);
 
       ctx.save();
@@ -1482,6 +1481,39 @@
   <script src="apply_app_view.js"></script>
 <script src="site_enhancements.js"></script>
 
-<script>(function(){const p=document.getElementById('previewArea');if(!p)return;const fixed=(localStorage.getItem('avatarPreviewMode')||'fixed')==='fixed';p.style.position=fixed?'sticky':'relative';p.style.top=fixed?'0':'auto';p.style.alignSelf='stretch';})();</script>
+<script>
+(function(){
+ const p=document.getElementById('previewArea');
+ const container=document.querySelector('.container');
+ const tools=document.getElementById('toolsPanel');
+ if(!p||!container||!tools)return;
+ const apply=()=>{
+   const fixed=(localStorage.getItem('avatarPreviewMode')||'fixed')==='fixed';
+   if(window.matchMedia('(max-width: 600px)').matches){
+     if(fixed){
+       container.style.height='calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom))';
+       container.style.minHeight=container.style.height;
+       container.style.overflow='hidden';
+       tools.style.height='calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 40vh - 16px)';
+       tools.style.overflowY='auto';
+       p.style.position='relative';
+     }else{
+       container.style.height='auto';
+       container.style.minHeight='100vh';
+       container.style.overflow='visible';
+       tools.style.height='auto';
+       tools.style.maxHeight='none';
+       tools.style.overflowY='visible';
+       p.style.position='relative';
+     }
+   }else{
+     p.style.position=fixed?'sticky':'relative';
+     p.style.top=fixed?'0':'auto';
+   }
+ };
+ apply();
+ window.addEventListener('resize',apply,{passive:true});
+})();
+</script>
 </body>
 </html>
