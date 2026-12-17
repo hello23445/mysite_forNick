@@ -181,6 +181,7 @@
         <div class="lg:col-span-8 glass rounded-[2.5rem] flex items-center justify-center relative bg-slate-950 overflow-auto p-4" style="min-height: calc(100vh - 120px);">
             <div class="absolute inset-0 opacity-20 pointer-events-none" style="background-image: linear-gradient(#3b82f6 1px, transparent 1px), linear-gradient(90deg, #3b82f6 1px, transparent 1px); background-size: 40px 40px;"></div>
             
+            <div id="mockupPreviewStack" class="w-full flex flex-col items-center justify-center">
             <div id="capture-area" class="perspective-container py-12">
                 <div id="device-frame" class="relative shadow-[0_50px_100px_-20px_rgba(0,0,0,1)]">
                     <div id="notch" class="absolute left-1/2 -translate-x-1/2 bg-black z-20"></div>
@@ -196,6 +197,7 @@
                 <span id="mockupVideoCurrentTime" class="text-xs text-white tabular-nums">0:00</span>
                 <input id="mockupVideoSeek" type="range" min="0" max="1000" value="0" class="flex-1 min-w-0 accent-indigo-500">
                 <span id="mockupVideoDuration" class="text-xs text-white tabular-nums">0:00</span>
+            </div>
             </div>
         </div>
     </main>
