@@ -934,7 +934,15 @@
     window.__siteMockupEnhancementObserver.observe(document.body, { childList: true, subtree: true });
   }
 
+
+  function installUnifiedForbiddenWordsModal(){
+    const msg=ru?'Поле содержит недопустимые слова. Измените текст и попробуйте снова.':'This field contains inappropriate words. Please edit the text and try again.';let modal;
+    function show(){if(!modal){addStyle('.site-forbidden-modal{position:fixed;inset:0;z-index:30000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(3,5,20,.72);backdrop-filter:blur(8px)}.site-forbidden-modal.show{display:flex}.site-forbidden-card{display:flex;align-items:center;gap:14px;width:100%;max-width:460px;padding:22px;border-radius:20px;background:linear-gradient(145deg,#171735,#0d0d25);border:1px solid rgba(111,96,255,.6);box-shadow:0 20px 60px #0009;color:#fff}.site-forbidden-icon{width:54px;height:54px;flex:0 0 54px;display:grid;place-items:center;border-radius:15px;background:linear-gradient(145deg,#ff7777,#f43f5e);font-size:25px}.site-forbidden-text{flex:1;font-size:15px;line-height:1.4}.site-forbidden-card button{border:0;border-radius:12px;padding:12px 18px;background:linear-gradient(145deg,#655cff,#3828d8);color:white;font-weight:700}');modal=document.createElement('div');modal.className='site-forbidden-modal';modal.innerHTML='<div class="site-forbidden-card" role="alertdialog" aria-modal="true"><div class="site-forbidden-icon">!</div><div class="site-forbidden-text"></div><button type="button">'+(ru?'Понятно':'OK')+'</button></div>';document.body.appendChild(modal);modal.querySelector('button').addEventListener('click',()=>modal.classList.remove('show'));modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.remove('show');});}modal.querySelector('.site-forbidden-text').textContent=msg;modal.classList.add('show');}
+    window.showUnifiedForbiddenWordsModal=show;window.showAlertModal=show;const nativeAlert=window.alert.bind(window);window.alert=function(t){if(/недопустим|запрещ[её]нн|inappropriate words|forbidden words/i.test(String(t||''))){show();return;}nativeAlert(t);};
+  }
+
   function run() {
+    installUnifiedForbiddenWordsModal();
     startMockupEnhancement();
     enhanceHistory();
     enhanceFavorites();
