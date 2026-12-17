@@ -1483,35 +1483,33 @@
 
 <script>
 (function(){
- const p=document.getElementById('previewArea');
+ const preview=document.getElementById('previewArea');
  const container=document.querySelector('.container');
  const tools=document.getElementById('toolsPanel');
- if(!p||!container||!tools)return;
- const apply=()=>{
-   const fixed=(localStorage.getItem('avatarPreviewMode')||'fixed')==='fixed';
-   if(window.matchMedia('(max-width: 600px)').matches){
-     if(fixed){
-       container.style.height='calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom))';
-       container.style.minHeight=container.style.height;
-       container.style.overflow='hidden';
-       tools.style.height='calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 40vh - 16px)';
-       tools.style.overflowY='auto';
-       p.style.position='relative';
+ if(!preview||!container||!tools)return;
+ const mobile=window.matchMedia('(max-width: 600px)');
+ const set=(el,prop,value)=>el.style.setProperty(prop,value,'important');
+ function apply(){
+   const pinned=(localStorage.getItem('avatarPreviewMode')||'fixed')==='fixed';
+   if(mobile.matches){
+     if(pinned){
+       set(document.body,'height','100dvh');set(document.body,'min-height','0');set(document.body,'overflow','hidden');
+       set(container,'height','calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))');set(container,'min-height','0');set(container,'max-height','calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))');set(container,'overflow','hidden');
+       set(preview,'position','relative');set(preview,'flex','0 0 40vh');set(tools,'height','auto');set(tools,'max-height','none');set(tools,'min-height','0');set(tools,'overflow-y','auto');set(tools,'flex','1 1 auto');
      }else{
-       container.style.height='auto';
-       container.style.minHeight='100vh';
-       container.style.overflow='visible';
-       tools.style.height='auto';
-       tools.style.maxHeight='none';
-       tools.style.overflowY='visible';
-       p.style.position='relative';
+       set(document.body,'height','auto');set(document.body,'min-height','100%');set(document.body,'overflow-y','auto');set(document.body,'overflow-x','hidden');
+       set(container,'height','auto');set(container,'min-height','100vh');set(container,'max-height','none');set(container,'overflow','visible');
+       set(preview,'position','relative');set(preview,'flex','0 0 40vh');set(tools,'height','auto');set(tools,'max-height','none');set(tools,'min-height','auto');set(tools,'overflow-y','visible');set(tools,'flex','0 0 auto');
      }
    }else{
-     p.style.position=fixed?'sticky':'relative';
-     p.style.top=fixed?'0':'auto';
+     set(document.body,'height','100%');set(document.body,'overflow','hidden');
+     set(container,'height','90%');set(container,'overflow','hidden');
+     set(preview,'position',pinned?'sticky':'relative');set(preview,'top',pinned?'0':'auto');
+     set(tools,'overflow-y',pinned?'auto':'visible');
    }
- };
+ }
  apply();
+ mobile.addEventListener?.('change',apply);
  window.addEventListener('resize',apply,{passive:true});
 })();
 </script>
