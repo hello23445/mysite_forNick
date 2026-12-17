@@ -619,9 +619,9 @@
         'body:not(.site-avatar-swapped){height:100dvh!important;min-height:0!important;overflow:hidden!important;align-items:stretch!important;}' +
         'body:not(.site-avatar-swapped) .preview{flex:0 0 40vh;width:100%;min-height:180px;max-height:40vh;}' +
         'body:not(.site-avatar-swapped) .tools{flex:1 1 auto;width:100%;height:auto!important;min-height:0!important;max-height:none!important;overflow-y:auto!important;overflow-x:hidden!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;}' +
-        'body.site-avatar-swapped .container{flex-direction:row!important;width:100%;height:100%;overflow:hidden;}' +
-        'body.site-avatar-swapped .preview{flex:0 0 45%;width:auto;height:auto;min-width:0;}' +
-        'body.site-avatar-swapped .tools{flex:0 0 55%;width:auto;height:100%;max-height:100%;padding:8px;box-sizing:border-box;}}'
+        'body.site-avatar-swapped .container{flex-direction:column-reverse!important;width:100%;height:auto!important;min-height:100vh;max-height:none!important;overflow:visible!important;}' +
+        'body.site-avatar-swapped .preview{order:1!important;flex:0 0 40vh;width:100%;height:40vh;min-height:180px;max-height:40vh;min-width:0;}' +
+        'body.site-avatar-swapped .tools{order:2!important;flex:0 0 auto;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;padding:8px 12px;box-sizing:border-box;}}'
       );
       const parent = tools.parentElement;
       const swap = document.createElement('button');
