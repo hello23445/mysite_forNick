@@ -1523,9 +1523,7 @@ else{
 (function(){
  const select=document.getElementById('emojiSelect');
  if(select){const mode=localStorage.getItem('descriptionDecorationSort')||'all';const emoji=/\p{Extended_Pictographic}/u;Array.from(select.options).forEach((o,i)=>{if(i===0)return;const isEmoji=emoji.test(o.value);o.hidden=mode==='emoji'?!isEmoji:mode==='symbols'?isEmoji:false;});}
- const originalUpdate=window.updatePreview;
- const input=document.getElementById('description');
- if(input){let timer=null;const delay=Math.max(0,Number(localStorage.getItem('descriptionPreviewDelay')||0))*1000;input.addEventListener('input',()=>{if(delay===0)return;clearTimeout(timer);const preview=document.getElementById('preview');if(preview)preview.dataset.pending='true';timer=setTimeout(()=>{if(preview)preview.dataset.pending='false';const event=new Event('description-preference-preview');document.dispatchEvent(event);},delay);});document.addEventListener('description-preference-preview',()=>{input.dispatchEvent(new Event('change',{bubbles:true}));});}
+ // The preview debounce is applied inside updatePreview(), so every preview update follows the same preference.}
  const share=document.getElementById('shareBtn');if(share){share.addEventListener('click',e=>{if((localStorage.getItem('descriptionShareMode')||'telegram')!=='other')return;e.preventDefault();e.stopImmediatePropagation();const text=document.getElementById('result')?.textContent||'';if(navigator.share)navigator.share({text}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(text);},true);}
 })();
 </script>
