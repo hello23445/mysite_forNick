@@ -1,4 +1,8 @@
 // script.js
+// Statistics opt-out: prevent new local statistic counters and uploads when disabled.
+const STATISTIC_STORAGE_KEYS = new Set(['created_nicknames','created_descriptions','created_profiles','created_lego','created_fonts','created_ascii_arts','created_qr_codes','created_musics','copied_color_codes','copied_nicknames','copied_descriptions','shared_nicknames','shared_descriptions','shared_qr_codes','usage_day','usage_week','usage_month','last_day','last_week','last_month','copied_arts','shared_avatars','copied_fonts','shared_music','nick_story','desc_story']);
+const nativeStorageSetItem = Storage.prototype.setItem;
+Storage.prototype.setItem = function(key,value){if(this===localStorage&&localStorage.getItem('statistic_turn')==='no'&&STATISTIC_STORAGE_KEYS.has(String(key)))return;return nativeStorageSetItem.call(this,key,value);};
 const tg = window.Telegram?.WebApp || null;
 if (localStorage.getItem('userToken') === 'GUo80GZ1KU7Jm9G4'){
     localStorageClearbtn.style.display = 'block'
@@ -835,6 +839,21 @@ function initTokenButton(btnId) {
     };
 }
 applyTranslations();
+// Extended settings UI wiring.
+(function(){
+ const $=id=>document.getElementById(id);
+ const defaults={projectSaveEnabled:'yes',projectRetentionMinutes:'10',nicknameShareMode:'telegram',nicknameDecorationSort:'all',nicknameStatsEnabled:'yes',descriptionShareMode:'telegram',descriptionDecorationSort:'all',descriptionPreviewDelay:'0',descriptionStatsEnabled:'yes',avatarPreviewMode:'fixed',avatarStatsEnabled:'yes',legoPreviewMode:'fixed',legoStatsEnabled:'yes'};
+ Object.entries(defaults).forEach(([k,v])=>{if(localStorage.getItem(k)===null)localStorage.setItem(k,v);});
+ const toggles={projectSaveToggle:'projectSaveEnabled',nicknameStatsToggle:'nicknameStatsEnabled',descriptionStatsToggle:'descriptionStatsEnabled',avatarStatsToggle:'avatarStatsEnabled',legoStatsToggle:'legoStatsEnabled'};
+ function drawToggle(el,on){el.dataset.checked=on?'yes':'no';const i=el.querySelector('i');if(i)i.className=on?'fa-solid fa-toggle-on':'fa-solid fa-toggle-off';}
+ Object.entries(toggles).forEach(([id,key])=>{const el=$(id);if(!el)return;drawToggle(el,localStorage.getItem(key)!=='no');el.addEventListener('click',()=>{const on=el.dataset.checked!=='yes';drawToggle(el,on);localStorage.setItem(key,on?'yes':'no');});});
+ const selects={projectRetentionSelect:'projectRetentionMinutes',nicknameShareMode:'nicknameShareMode',nicknameDecorationSort:'nicknameDecorationSort',descriptionShareMode:'descriptionShareMode',descriptionDecorationSort:'descriptionDecorationSort',descriptionPreviewDelay:'descriptionPreviewDelay',avatarPreviewMode:'avatarPreviewMode',legoPreviewMode:'legoPreviewMode'};
+ Object.entries(selects).forEach(([id,key])=>{const el=$(id);if(!el)return;const v=localStorage.getItem(key);if(v!==null&&Array.from(el.options).some(o=>o.value===v))el.value=v;el.addEventListener('change',()=>localStorage.setItem(key,el.value));});
+ const modal=$('deleteAllDataModal'),code=$('deleteAllDataCode'),error=$('deleteAllDataError');
+ function close(){modal?.classList.remove('show');if(code)code.value='';if(error)error.textContent='';}
+ $('openDeleteAllDataModal')?.addEventListener('click',()=>{modal.classList.add('show');code?.focus();});$('cancelDeleteAllData')?.addEventListener('click',close);modal?.addEventListener('click',e=>{if(e.target===modal)close();});
+ $('confirmDeleteAllData')?.addEventListener('click',()=>{if(!(code?.value||'').trim()){error.textContent='Введите код, полученный у администрации.';return;}error.textContent='Проверка кода не настроена. Удаление не выполнено — обратитесь к администрации.';});
+})();
 initTokenButton('tok');
 document.getElementById('backBtn').onclick = () => {
     document.getElementById('settingsMenu').style.display = 'none';
@@ -939,6 +958,7 @@ async function uploadAvatarToDrive(base64) {
     }
 }
 async function saveUserDataToGoogleSheets() {
+    if (localStorage.getItem('statistic_turn') === 'no') return;
     const SPREADSHEET_ID = '145dg5-KwMTiz3dVWTjLzXtHOQ5z9Gufm47LgLKsXHWU';
     try {
         const now = new Date();
