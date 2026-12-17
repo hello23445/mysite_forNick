@@ -425,6 +425,7 @@
   <script>
     // Функция для показа алертов в виде модального окна
     function showModal(message) {
+        if (/недопустим|inappropriate words|forbidden words/i.test(String(message||'')) && typeof window.showUnifiedForbiddenWordsModal === 'function') { window.showUnifiedForbiddenWordsModal(); return; }
         let errorModal = document.getElementById('modal-alert');
         let errorMessage = document.getElementById('modal-alert-message');
         let errorOkBtn = document.getElementById('modal-alert-ok');
@@ -1463,7 +1464,6 @@
       window.addEventListener('resize', () => drawAvatar(), { passive: true });
     }
     drawAvatar();
-    });
   </script>
 
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
