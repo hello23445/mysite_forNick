@@ -1497,7 +1497,7 @@ else{
       document.querySelectorAll('input, textarea').forEach(el=>{
         const h = () => {
           if (containsBad(el.value)){
-            if (typeof showAlertModal === 'function') showAlertModal('Поле содержит недопустимые слова.');
+            window.showUnifiedForbiddenWordsModal?.();
             el.value = '';
           }
         };
