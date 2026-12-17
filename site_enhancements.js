@@ -941,7 +941,28 @@
     window.showUnifiedForbiddenWordsModal=show;window.showAlertModal=show;const nativeAlert=window.alert.bind(window);window.alert=function(t){if(/недопустим|запрещ[её]нн|inappropriate words|forbidden words/i.test(String(t||''))){show();return;}nativeAlert(t);};
   }
 
+
+  function installStatisticsPrivacyGuard() {
+    if (window.__generatorStatisticsPrivacyGuard) return;
+    window.__generatorStatisticsPrivacyGuard = true;
+    const keys = new Set(['created_nicknames','created_descriptions','created_profiles','created_lego','created_fonts','created_ascii_arts','created_qr_codes','created_musics','created_mockups','copied_color_codes','copied_nicknames','copied_descriptions','shared_nicknames','shared_descriptions','shared_qr_codes','shared_mockups','usage_day','usage_week','usage_month','last_day','last_week','last_month','copied_arts','shared_avatars','copied_fonts','shared_music','nick_story','desc_story']);
+    const groups = { nickname:new Set(['created_nicknames','nick_story','copied_nicknames','shared_nicknames']), description:new Set(['created_descriptions','desc_story','copied_descriptions','shared_descriptions']), avatar:new Set(['created_profiles','shared_avatars']), lego:new Set(['created_lego']) };
+    const nativeSet = Storage.prototype.setItem;
+    Storage.prototype.setItem = function(key,value) {
+      const k=String(key);
+      if (this===localStorage) {
+        if (localStorage.getItem('statistic_turn')==='no' && keys.has(k)) return;
+        if (localStorage.getItem('nicknameStatsEnabled')==='no' && groups.nickname.has(k)) return;
+        if (localStorage.getItem('descriptionStatsEnabled')==='no' && groups.description.has(k)) return;
+        if (localStorage.getItem('avatarStatsEnabled')==='no' && groups.avatar.has(k)) return;
+        if (localStorage.getItem('legoStatsEnabled')==='no' && groups.lego.has(k)) return;
+      }
+      return nativeSet.call(this,key,value);
+    };
+  }
+
   function run() {
+    installStatisticsPrivacyGuard();
     installUnifiedForbiddenWordsModal();
     startMockupEnhancement();
     enhanceHistory();
