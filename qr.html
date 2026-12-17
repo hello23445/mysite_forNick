@@ -337,7 +337,7 @@
     <div class="form-container">
       <button id="backToMain" onclick="window.location.href = 'main.html'" style="background-color: var(--primary-color); color: white;">ВЕРНУТЬСЯ В ГЛАВНОЕ МЕНЮ</button>
       <select id="qrType" onchange="updateForm()">
-        <option value="url">Ссылка</option>
+        <option value="url">Ссылка</option><option value="vk">ВКонтакте</option><option value="max">MAX</option>
         <option value="wifi">Сеть WiFi</option>
         <option value="contact">Контакт</option>
         <option value="text">Текстовое сообщение</option>
@@ -789,7 +789,8 @@
                    "facebookForm","instagramForm","linkedinForm","youtubeForm","viberForm","pinterestForm","xForm",
                    "tiktokForm","discordForm","snapchatForm","redditForm","twitchForm","signalForm","wechatForm","lineForm"];
       forms.forEach(function(formId) {
-        document.getElementById(formId).style.display = (type === formId.replace("Form", "")) ? "block" : "none";
+        const profileUsesUrlForm = (type === "vk" || type === "max") && formId === "urlForm";
+        document.getElementById(formId).style.display = (profileUsesUrlForm || type === formId.replace("Form", "")) ? "block" : "none";
       });
       if (type === "wifi") {
         toggleWifiPassword();
@@ -847,9 +848,23 @@
       var qrText = "";
       var missingFields = [];
       
-      if (type === "url") {
+      if (type === "url" || type === "vk" || type === "max") {
         var urlInput = document.getElementById("urlInput");
         var inputValue = urlInput.value.trim();
+        if (type === "vk" || type === "max") {
+          const host = type === "vk" ? "vk.com" : "max.ru";
+          const linkPattern = type === "vk" ? new RegExp("^(https?://)?(www\\.|m\\.)?vk\\.com/\\S+$","i") : new RegExp("^(https?://)?(www\\.)?max\\.ru/\\S+$","i");
+          if (linkPattern.test(inputValue)) {
+            qrText = /^https?:\\/\\//i.test(inputValue) ? inputValue : "https://" + inputValue;
+          } else {
+            const username = inputValue.replace(/^@/, "");
+            if (!validateInput(urlInput, /^[A-Za-z0-9_.-]{2,64}$/, type === "vk" ? "Введите короткое имя профиля ВКонтакте." : "Введите имя пользователя MAX.")) {
+              document.getElementById('qrSettings').style.display = 'none';
+              return;
+            }
+            qrText = "https://" + host + "/" + username;
+          }
+        } else
         if (inputValue.startsWith("@")) {
           if (!validateInput(urlInput, /^@[a-zA-Z0-9_]+$/, "Имя пользователя должно содержать только латинские буквы, цифры и подчеркивания")) {
             document.getElementById('qrSettings').style.display = 'none';
