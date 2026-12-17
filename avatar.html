@@ -607,6 +607,7 @@
 
     /* ========= 6. Обработка показа/скрытия панели инструментов ========= */
     hideToolsButton.addEventListener('click', () => {
+      document.body.classList.add('site-avatar-tools-hidden');
       toolsPanel.style.display = 'none';
       openToolsButton.style.display = 'block';
       if (localStorage.getItem('created_profiles')) {
@@ -616,6 +617,7 @@
       }
     });
     openToolsButton.addEventListener('click', () => {
+      document.body.classList.remove('site-avatar-tools-hidden');
       toolsPanel.style.display = 'block';
       openToolsButton.style.display = 'none';
     });
