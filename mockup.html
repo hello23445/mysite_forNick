@@ -155,6 +155,22 @@
                 <h3 class="text-[10px] font-bold text-blue-400 mb-3 uppercase tracking-widest">6. Положение в пространстве</h3>
                 <div class="grid grid-cols-2 gap-2" id="positionList"></div>
             </div>
+            <div id="mockupSoundSettings" class="glass p-5 rounded-2xl flex-shrink-0" style="display:none;">
+                <h3 class="text-[10px] font-bold text-blue-400 mb-3 uppercase tracking-widest">7. Состояние звука</h3>
+                <select id="mockupSoundEnabled" class="w-full rounded-xl p-3 text-slate-900">
+                    <option value="off">Выключить</option>
+                    <option value="on">Включить</option>
+                </select>
+                <div id="mockupSoundOptions" style="display:none;margin-top:14px;">
+                    <h3 class="text-[10px] font-bold text-blue-400 mb-3 uppercase tracking-widest">8. Звук</h3>
+                    <select id="mockupSoundChoice" class="w-full rounded-xl p-3 text-slate-900">
+                        <option value="video">Звук самого видео</option>
+                    </select>
+                    <input id="mockupAudioUpload" type="file" accept="audio/*" multiple style="display:none;">
+                    <button type="button" id="mockupAudioUploadButton" class="w-full mt-3 py-3 rounded-xl bg-indigo-600 text-white font-bold">Загрузить звук</button>
+                    <p id="mockupAudioLimit" class="text-xs text-slate-400 mt-2">До 10 загруженных звуков.</p>
+                </div>
+            </div>
 
             <button onclick="sendMockup()" id="sendBtn" class="w-full py-4 bg-blue-600 hover:bg-blue-500 rounded-2xl font-bold text-white shadow-xl shadow-blue-900/30 transition-all transform active:scale-95 flex items-center justify-center gap-3 flex-shrink-0">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
@@ -947,6 +963,51 @@
     let selectedDeviceName = null;
     let selectedPositionName = lang === 'ru' ? 'Ровно' : 'Straight';
     let selectedColor = '#1c1c1e';
+    const mockupSoundSettings = document.getElementById('mockupSoundSettings');
+    const mockupSoundEnabled = document.getElementById('mockupSoundEnabled');
+    const mockupSoundOptions = document.getElementById('mockupSoundOptions');
+    const mockupSoundChoice = document.getElementById('mockupSoundChoice');
+    const mockupAudioUpload = document.getElementById('mockupAudioUpload');
+    const mockupAudioUploadButton = document.getElementById('mockupAudioUploadButton');
+    const mockupAudioLimit = document.getElementById('mockupAudioLimit');
+    const uploadedMockupSounds = [];
+    let mockupAudioContext = null;
+    let mockupVideoAudioNode = null;
+
+    function renderMockupSoundControls(item) {
+        const isVideo = !!item && item.type === 'video';
+        if (mockupSoundSettings) mockupSoundSettings.style.display = isVideo ? 'block' : 'none';
+        if (mockupSoundOptions) mockupSoundOptions.style.display = isVideo && mockupSoundEnabled?.value === 'on' ? 'block' : 'none';
+        if (mockupSoundChoice) {
+            const selected = mockupSoundChoice.value || 'video';
+            mockupSoundChoice.innerHTML = '<option value="video">Звук самого видео</option>';
+            uploadedMockupSounds.forEach(function (sound) {
+                const option = document.createElement('option');
+                option.value = sound.id;
+                option.textContent = sound.name;
+                mockupSoundChoice.appendChild(option);
+            });
+            if (Array.from(mockupSoundChoice.options).some(option => option.value === selected)) mockupSoundChoice.value = selected;
+            else mockupSoundChoice.value = 'video';
+        }
+    }
+    mockupSoundEnabled?.addEventListener('change', function () {
+        if (mockupSoundOptions) mockupSoundOptions.style.display = this.value === 'on' ? 'block' : 'none';
+    });
+    mockupAudioUploadButton?.addEventListener('click', () => mockupAudioUpload?.click());
+    mockupAudioUpload?.addEventListener('change', function () {
+        const limit = localStorage.getItem('premium') === 'yes' ? 20 : 10;
+        const remaining = Math.max(0, limit - uploadedMockupSounds.length);
+        const files = Array.from(this.files || []).slice(0, remaining);
+        files.forEach(function (file) {
+            if (!file.type.startsWith('audio/')) return;
+            uploadedMockupSounds.push({ id: 'sound-' + Date.now() + '-' + Math.random().toString(36).slice(2,8), name: file.name, file: file });
+        });
+        if (mockupAudioLimit) mockupAudioLimit.textContent = 'Загружено: ' + uploadedMockupSounds.length + '/' + limit;
+        renderMockupSoundControls(mediaItems.find(item => item.id === currentMediaId));
+        this.value = '';
+    });
+
 
     const captureArea = document.getElementById('capture-area');
     const defaultPositionName = lang === 'ru' ? 'Ровно' : 'Straight';
@@ -1270,6 +1331,7 @@
 
         currentMediaId = id;
         localStorage.setItem('mockup_active_media_id', id);
+        renderMockupSoundControls(item);
 
         if (item.type === 'video') {
             screenBg.style.visibility = 'hidden';
@@ -1739,6 +1801,35 @@ function formatMockupBytes(bytes) {
                 return MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(type);
             }) || '';
             stream = videoCanvas.captureStream(24);
+            let audioDestination = null;
+            let uploadedAudioSource = null;
+            let videoAudioConnected = false;
+            const soundEnabled = mockupSoundEnabled?.value === 'on';
+            const soundChoice = mockupSoundChoice?.value || 'video';
+            if (soundEnabled) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) {
+                    mockupAudioContext = mockupAudioContext || new AudioContextClass();
+                    await mockupAudioContext.resume();
+                    audioDestination = mockupAudioContext.createMediaStreamDestination();
+                    if (soundChoice === 'video') {
+                        screenVideo.muted = false;
+                        if (!mockupVideoAudioNode) mockupVideoAudioNode = mockupAudioContext.createMediaElementSource(screenVideo);
+                        mockupVideoAudioNode.connect(audioDestination);
+                        videoAudioConnected = true;
+                    } else {
+                        const sound = uploadedMockupSounds.find(entry => entry.id === soundChoice);
+                        if (sound) {
+                            const buffer = await mockupAudioContext.decodeAudioData(await sound.file.arrayBuffer());
+                            uploadedAudioSource = mockupAudioContext.createBufferSource();
+                            uploadedAudioSource.buffer = buffer;
+                            uploadedAudioSource.loop = true;
+                            uploadedAudioSource.connect(audioDestination);
+                        }
+                    }
+                    if (audioDestination) audioDestination.stream.getAudioTracks().forEach(track => stream.addTrack(track));
+                }
+            }
             recorder = mimeType ? new MediaRecorder(stream, { mimeType: mimeType }) :
                 new MediaRecorder(stream);
             const chunks = [];
@@ -1758,6 +1849,7 @@ function formatMockupBytes(bytes) {
             const extension = (recorder.mimeType || mimeType).indexOf('mp4') >= 0 ? 'mp4' : 'webm';
             const videoFileName = (item.name || 'mockup-video').replace(/\.[^.]+$/, '') + '-mockup.' + extension;
             recorder.start(250);
+            if (uploadedAudioSource) uploadedAudioSource.start(0);
             screenBg.style.visibility = 'hidden';
             screenVideo.style.display = 'block';
             screenVideo.muted = true;
@@ -1800,6 +1892,9 @@ function formatMockupBytes(bytes) {
             if (recorder && recorder.state !== 'inactive') {
                 try { recorder.stop(); } catch (error) {}
             }
+            if (uploadedAudioSource) { try { uploadedAudioSource.stop(); } catch (error) {} }
+            if (videoAudioConnected && mockupVideoAudioNode && audioDestination) { try { mockupVideoAudioNode.disconnect(audioDestination); } catch (error) {} }
+            screenVideo.muted = true;
             if (stream) stream.getTracks().forEach(function (track) { track.stop(); });
             if (capture) {
                 capture.style.width = original.width;
