@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
     <link rel="stylesheet" href="styles.css" />
         <style>
+            .setting-line{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}.setting-help{font-size:12px;line-height:1.45;color:#b8b8d0;margin:6px 0 12px}.app-modal{display:none;position:fixed;inset:0;z-index:20000;background:rgba(0,0,0,.72);backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:18px}.app-modal.show{display:flex}.app-modal-card{width:100%;max-width:420px;background:#11112b;color:#fff;border:1px solid #6256ff;border-radius:20px;padding:22px;box-shadow:0 18px 60px #0009}.app-modal-card a{color:#a9a2ff}.app-modal-card input{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;margin:10px 0;background:#080820;color:#fff;border:1px solid #6256ff}.app-modal-actions{display:flex;gap:10px}.app-modal-actions .btn{flex:1}.app-modal-card #deleteAllDataError{color:#ff8b8b;font-size:12px;min-height:16px}
             /* iPhone safe-area support for fullscreen/dynamic island */
             html, body {
                 padding-top: env(safe-area-inset-top);
@@ -86,12 +87,22 @@
                     </div>
                 </div>
 
+                <div class="card" id="generatorSettingsCard"><div class="card-header"><h3>Настройка генераторов</h3><button class="icon-btn toggle-btn"><i class="fa-solid fa-caret-down"></i></button></div><div class="collapsible-content" style="display:none;">
+                    <div class="card"><div class="card-header"><h3>Никнейм</h3><button class="icon-btn toggle-btn"><i class="fa-solid fa-caret-down"></i></button></div><div style="display:none;"><label class="label" for="nicknameShareMode">Поделиться</label><select id="nicknameShareMode"><option value="telegram">Делиться в Telegram</option><option value="other">Делиться через другое</option></select><label class="label" for="nicknameDecorationSort">Сортировка списка украшений</label><select id="nicknameDecorationSort"><option value="all">Все</option><option value="symbols">Только символы</option><option value="emoji">Только эмодзи</option></select><div class="setting-line"><label for="nicknameStatsToggle">Сбор статистики</label><div class="toggle-icon" id="nicknameStatsToggle" data-checked="yes"><i class="fa-solid fa-toggle-on"></i></div></div></div></div>
+                    <div class="card"><div class="card-header"><h3>Описание</h3><button class="icon-btn toggle-btn"><i class="fa-solid fa-caret-down"></i></button></div><div style="display:none;"><label class="label" for="descriptionShareMode">Поделиться</label><select id="descriptionShareMode"><option value="telegram">Делиться в Telegram</option><option value="other">Делиться через другое</option></select><label class="label" for="descriptionDecorationSort">Сортировка списка украшений</label><select id="descriptionDecorationSort"><option value="all">Все</option><option value="symbols">Только символы</option><option value="emoji">Только эмодзи</option></select><label class="label" for="descriptionPreviewDelay">Частота обновления предпросмотра</label><select id="descriptionPreviewDelay"><option value="0">Сразу</option><option value="3">С задержкой 3 секунд</option><option value="5">С задержкой 5 секунд</option></select><div class="setting-line"><label for="descriptionStatsToggle">Сбор статистики</label><div class="toggle-icon" id="descriptionStatsToggle" data-checked="yes"><i class="fa-solid fa-toggle-on"></i></div></div></div></div>
+                    <div class="card"><div class="card-header"><h3>Аватарка</h3><button class="icon-btn toggle-btn"><i class="fa-solid fa-caret-down"></i></button></div><div style="display:none;"><label class="label" for="avatarPreviewMode">Состояние предпросмотра</label><select id="avatarPreviewMode"><option value="fixed">Закрепить</option><option value="flow">Открепить</option></select><div class="setting-line"><label for="avatarStatsToggle">Сбор статистики</label><div class="toggle-icon" id="avatarStatsToggle" data-checked="yes"><i class="fa-solid fa-toggle-on"></i></div></div></div></div>
+                    <div class="card"><div class="card-header"><h3>Лего</h3><button class="icon-btn toggle-btn"><i class="fa-solid fa-caret-down"></i></button></div><div style="display:none;"><label class="label" for="legoPreviewMode">Состояние предпросмотра</label><select id="legoPreviewMode"><option value="fixed">Закрепить</option><option value="flow">Открепить</option></select><div class="setting-line"><label for="legoStatsToggle">Сбор статистики</label><div class="toggle-icon" id="legoStatsToggle" data-checked="yes"><i class="fa-solid fa-toggle-on"></i></div></div></div></div>
+                </div></div>
                 <div class="card">
                     <div class="card-header">
                         <h3 data-translate="accountSectionTitle" id="account-settings"></h3>
                         <button class="icon-btn toggle-btn"><i class="fa-solid fa-caret-down"></i></button>
                     </div>
                     <div style="display: none;">
+                        <div class="card" style="margin-top: 1%;" id="dataSavingSettings"><div class="card-header"><h3>Сохранение данных</h3><button class="icon-btn toggle-btn"><i class="fa-solid fa-caret-down"></i></button></div><div style="display:none;margin-top:1%;">
+                            <div class="setting-line"><label for="projectSaveToggle">Сохранение проектов</label><div class="toggle-icon" id="projectSaveToggle" data-checked="yes"><i class="fa-solid fa-toggle-on"></i></div></div><p class="setting-help">Включите эту опцию, чтобы не терять изменения при случайном закрытии генератора или выходе из приложения.</p>
+                            <label class="label" for="projectRetentionSelect">Время хранения проектов</label><select id="projectRetentionSelect" style="width:100%;margin-top:6px;"><option value="1">1 минута</option><option value="5">5 минут</option><option value="10" selected>10 минут</option><option value="20">20 минут</option><option value="30">30 минут</option><option value="40">40 минут</option><option value="50">50 минут</option><option value="60">1 час</option><option value="120">2 часа</option><option value="360">6 часов</option><option value="600">10 часов</option><option value="1440">24 часа</option><option value="2880">48 часов</option><option value="4320">72 часа</option><option value="5760">96 часов</option></select><p class="setting-help">Через указанное время сохранённые проекты автоматически удаляются.</p>
+                            <button class="btn" id="openDeleteAllDataModal" style="margin-top:10px;background:#9b2525;">Удалить все мои данные</button></div></div>
                         <div class="card" style="display: none; margin-top: 1%;" id="my_idBox">
                             <div class="card-header">
                                 <h3 id="my_idHeader">Мой Telegram ID</h3>
@@ -177,6 +188,7 @@
     </div>
 
     <div id="overlay"></div>
+    <div id="deleteAllDataModal" class="app-modal" aria-hidden="true"><div class="app-modal-card"><h3>Удаление данных</h3><p>Для удаления нужно получить согласие у администрации <a href="https://t.me/Clickerstart_bot" target="_blank" rel="noopener">@Clickerstart_bot</a>, получить у них код и ввести его ниже.</p><input id="deleteAllDataCode" type="text" autocomplete="off" placeholder="Введите код"><div class="app-modal-actions"><button class="btn" id="confirmDeleteAllData">Удалить</button><button class="btn" id="cancelDeleteAllData">Отмена</button></div><p id="deleteAllDataError" role="alert"></p></div></div>
 
     <div id="sideMenu">
         <div class="top-bar" id="sideTopBar">
