@@ -1071,6 +1071,7 @@
     }
 
     async function saveCurrentSettings() {
+        if (localStorage.getItem('projectSaveEnabled') === 'no') return true;
         if (!currentMediaId) return;
         const item = mediaItems.find(function (entry) { return entry.id === currentMediaId; });
         if (!item) return;
