@@ -1201,10 +1201,20 @@
       var header = "";
       var content = "";
       switch(field) {
-        case 'url':
-          header = "Ссылка";
-          content = "Укажите адрес сайта целиком, например https://example.com. Можно также указать ссылку на Telegram в формате https://t.me/username. Вводимый адрес будет закодирован в QR-код без изменения.";
+        case 'url': {
+          const selectedQrType = document.getElementById('qrType')?.value || 'url';
+          if (selectedQrType === 'max') {
+            header = 'Профиль MAX';
+            content = 'Введите имя пользователя MAX или полную ссылку на профиль. Можно указать имя без @ — генератор добавит адрес max.ru.';
+          } else if (selectedQrType === 'vk') {
+            header = 'Профиль ВКонтакте';
+            content = 'Введите короткое имя профиля или полную ссылку ВКонтакте. Можно указать имя без @ — генератор добавит адрес vk.com.';
+          } else {
+            header = 'Ссылка';
+            content = 'Введите полный адрес сайта (https:// или http://), ссылку Telegram (t.me/...) либо Telegram username в формате @username.';
+          }
           break;
+        }
 
         case 'wifiSSID':
           header = "SSID сети";
