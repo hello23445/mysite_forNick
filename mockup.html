@@ -997,7 +997,7 @@
         const active = mediaItems.find(item => item.id === currentMediaId);
         const show = mediaItems.length > 0 && !!active && active.type === 'video';
         if (mockupVideoControls) mockupVideoControls.style.display = show ? 'flex' : 'none';
-        if (!show) return;
+        if (!show) { stopMockupPreviewAudio(); return; }
         if (Number.isFinite(screenVideo.duration) && screenVideo.duration > 0) {
             if (mockupVideoCurrentTime) mockupVideoCurrentTime.textContent = formatMediaTime(screenVideo.currentTime);
             if (mockupVideoDuration) mockupVideoDuration.textContent = formatMediaTime(screenVideo.duration);
@@ -1023,7 +1023,7 @@
         const limit=localStorage.getItem('premium')==='yes'?20:10;
         if(uploadedMockupSounds.length>=limit){window.showMessage(lang==='ru'?'Достигнут лимит загруженных звуков.':'Audio upload limit reached.');return;}
         const oldText=mockupExtractAudioButton.textContent;mockupExtractAudioButton.disabled=true;mockupExtractAudioButton.textContent=lang==='ru'?'Извлечение звука…':'Extracting audio…';let context;
-        try{context=new(window.AudioContext||window.webkitAudioContext)();const decoded=await context.decodeAudioData(await file.arrayBuffer());const wav=audioBufferToWav(decoded);const base=(file.name||'video').replace(/\.[^.]+$/,'');const name=base+'-audio.wav';uploadedMockupSounds.push({id:'sound-extracted-'+Date.now(),name,file:new File([wav],name,{type:'audio/wav'})});renderMockupSoundControls(mediaItems.find(item=>item.id===currentMediaId));mockupSoundChoice.value=uploadedMockupSounds[uploadedMockupSounds.length-1].id;if(mockupAudioLimit)mockupAudioLimit.textContent='Загружено: '+uploadedMockupSounds.length+'/'+limit;window.showMessage(lang==='ru'?'Звук извлечён и добавлен в список.':'Audio extracted and added.');}
+        try{context=new(window.AudioContext||window.webkitAudioContext)();const decoded=await context.decodeAudioData(await file.arrayBuffer());const wav=audioBufferToWav(decoded);const base=(file.name||'video').replace(/\.[^.]+$/,'');const name=base+'-audio.wav';uploadedMockupSounds.push({id:'sound-extracted-'+Date.now(),name,file:new File([wav],name,{type:'audio/wav'})});renderMockupSoundControls(mediaItems.find(item=>item.id===currentMediaId));mockupSoundChoice.value=uploadedMockupSounds[uploadedMockupSounds.length-1].id;updateMockupPreviewSound();if(mockupAudioLimit)mockupAudioLimit.textContent='Загружено: '+uploadedMockupSounds.length+'/'+limit;window.showMessage(lang==='ru'?'Звук извлечён и добавлен в список.':'Audio extracted and added.');}
         catch(error){console.error('Audio extraction failed:',error);window.showMessage(lang==='ru'?'Не удалось извлечь звук. Возможно, формат видео не поддерживается.':'Could not extract audio. The video format may not be supported.');}
         finally{if(context)await context.close().catch(()=>{});mockupExtractAudioButton.disabled=false;mockupExtractAudioButton.textContent=oldText;}
     }
@@ -1031,6 +1031,56 @@
     mockupExtractAudioVideo?.addEventListener('change',function(){const file=this.files&&this.files[0];if(file)extractAudioFromGalleryVideo(file);this.value='';});
     let mockupAudioContext = null;
     let mockupVideoAudioNode = null;
+    let mockupPreviewAudio = null;
+    let mockupPreviewAudioUrl = null;
+    let mockupPreviewSoundId = null;
+    function stopMockupPreviewAudio() {
+        if (mockupPreviewAudio) {
+            mockupPreviewAudio.pause();
+            mockupPreviewAudio.currentTime = 0;
+            mockupPreviewAudio.src = '';
+            mockupPreviewAudio = null;
+        }
+        if (mockupPreviewAudioUrl) {
+            URL.revokeObjectURL(mockupPreviewAudioUrl);
+            mockupPreviewAudioUrl = null;
+        }
+        mockupPreviewSoundId = null;
+    }
+    function updateMockupPreviewSound() {
+        const item = mediaItems.find(entry => entry.id === currentMediaId);
+        const enabled = !!item && item.type === 'video' && mockupSoundEnabled?.value === 'on';
+        const selected = mockupSoundChoice?.value || 'video';
+        if (!enabled || selected === 'video') {
+            stopMockupPreviewAudio();
+            if (screenVideo) screenVideo.muted = !enabled;
+            if (enabled && screenVideo && screenVideo.paused) screenVideo.play().catch(() => {});
+            return;
+        }
+        const sound = uploadedMockupSounds.find(entry => entry.id === selected);
+        if (!sound) {
+            stopMockupPreviewAudio();
+            if (screenVideo) screenVideo.muted = true;
+            return;
+        }
+        if (screenVideo) {
+            screenVideo.muted = true;
+            if (screenVideo.paused) screenVideo.play().catch(() => {});
+        }
+        if (mockupPreviewSoundId !== sound.id || !mockupPreviewAudio) {
+            stopMockupPreviewAudio();
+            mockupPreviewSoundId = sound.id;
+            mockupPreviewAudioUrl = URL.createObjectURL(sound.file);
+            mockupPreviewAudio = new Audio(mockupPreviewAudioUrl);
+            mockupPreviewAudio.loop = true;
+            mockupPreviewAudio.preload = 'auto';
+        }
+        mockupPreviewAudio.play().catch(error => {
+            console.warn('Selected mockup audio preview could not start:', error);
+            window.showMessage(lang === 'ru' ? 'Нажмите ещё раз на выбранный звук, чтобы начать воспроизведение.' : 'Tap the selected sound again to start playback.');
+        });
+    }
+
 
     function renderMockupSoundControls(item) {
         const isVideo = !!item && item.type === 'video';
@@ -1050,11 +1100,11 @@
         }
     }
     mockupSoundEnabled?.addEventListener('change', function () {
-        if (screenVideo) screenVideo.muted = !(this.value === 'on' && mockupSoundChoice?.value === 'video');
         renderMockupSoundControls(mediaItems.find(item => item.id === currentMediaId));
+        updateMockupPreviewSound();
     });
     mockupSoundChoice?.addEventListener('change', function () {
-        if (screenVideo) screenVideo.muted = !(mockupSoundEnabled?.value === 'on' && this.value === 'video');
+        updateMockupPreviewSound();
     });
     mockupAudioUploadButton?.addEventListener('click', () => {
         if (mockupAudioUpload) { mockupAudioUpload.value = ''; mockupAudioUpload.click(); }
@@ -1089,6 +1139,7 @@
         if (files.some(file=>file.type.startsWith('audio/')) && audioFiles.length===0 && remaining===0) window.showMessage(lang === 'ru' ? 'Достигнут лимит загруженных звуков.' : 'Audio upload limit reached.');
         if (mockupAudioLimit) mockupAudioLimit.textContent = 'Загружено: ' + uploadedMockupSounds.length + '/' + limit;
         renderMockupSoundControls(mediaItems.find(item => item.id === currentMediaId));
+        updateMockupPreviewSound();
         this.value = '';
     });
 
@@ -1417,6 +1468,7 @@
         currentMediaId = id;
         localStorage.setItem('mockup_active_media_id', id);
         syncMockupVideoControls();
+        updateMockupPreviewSound();
         renderMockupSoundControls(item);
 
         if (item.type === 'video') {
@@ -1901,7 +1953,10 @@ function formatMockupBytes(bytes) {
                     audioDestination = mockupAudioContext.createMediaStreamDestination();
                     if (soundChoice === 'video') {
                         screenVideo.muted = false;
-                        if (!mockupVideoAudioNode) mockupVideoAudioNode = mockupAudioContext.createMediaElementSource(screenVideo);
+                        if (!mockupVideoAudioNode) {
+                            mockupVideoAudioNode = mockupAudioContext.createMediaElementSource(screenVideo);
+                            mockupVideoAudioNode.connect(mockupAudioContext.destination);
+                        }
                         mockupVideoAudioNode.connect(audioDestination);
                         videoAudioConnected = true;
                     } else {
@@ -1981,7 +2036,7 @@ function formatMockupBytes(bytes) {
             }
             if (uploadedAudioSource) { try { uploadedAudioSource.stop(); } catch (error) {} }
             if (videoAudioConnected && mockupVideoAudioNode && audioDestination) { try { mockupVideoAudioNode.disconnect(audioDestination); } catch (error) {} }
-            screenVideo.muted = true;
+            screenVideo.muted = !(mockupSoundEnabled?.value === 'on' && mockupSoundChoice?.value === 'video');
             if (stream) stream.getTracks().forEach(function (track) { track.stop(); });
             if (capture) {
                 capture.style.width = original.width;
@@ -1997,6 +2052,9 @@ function formatMockupBytes(bytes) {
             screenVideo.loop = original.videoLoop;
             if (currentMediaId && mediaItems.some(function (entry) { return entry.id === currentMediaId && entry.type === 'video'; })) {
                 screenVideo.play().catch(function () {});
+                updateMockupPreviewSound();
+            } else {
+                stopMockupPreviewAudio();
             }
         }
     }
