@@ -156,7 +156,9 @@
         margin-bottom: 10px;
       }
     }
-  </style>
+  
+    .share-color-btn { display:block; width:100%; margin-top:12px; padding:12px 16px; border:0; border-radius:8px; background:#fff; color:#222; font-weight:700; cursor:pointer; }
+</style>
 </head>
 <body>
   <div class="picker">
@@ -178,6 +180,7 @@
     </div>
     <canvas id="svCanvas" height="300"></canvas>
     <canvas id="hueCanvas" height="30"></canvas>
+    <button type="button" class="share-color-btn" id="shareColorBtn">Поделиться цветом</button>
     <button class="next-btn">Дальше</button>
   </div>
 
@@ -502,5 +505,20 @@
   </script>
   <script src="apply_app_view.js"></script>
 <script src="site_enhancements.js"></script>
+<script>
+  (function(){
+    const btn=document.getElementById('shareColorBtn');
+    const input=document.querySelector('.hex');
+    if(!btn||!input)return;
+    btn.addEventListener('click',()=>{
+      const format=document.querySelector('.format-buttons button.active')?.dataset.format||'HEX';
+      const text=format+': '+input.value;
+      if(navigator.share){navigator.share({title:"Цвет",text}).catch(err=>{if(err?.name!=='AbortError')window.open('https://t.me/share/url?url='+encodeURIComponent(text),'_blank');});}
+      else window.open('https://t.me/share/url?url='+encodeURIComponent(text),'_blank');
+      if(localStorage.getItem('statistic_turn')!=='no')localStorage.setItem('shared_colors',String(Number(localStorage.getItem('shared_colors')||0)+1));
+    });
+  })();
+  </script>
+<script src="generator_settings_runtime.js"></script>
 </body>
 </html>
