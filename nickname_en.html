@@ -486,6 +486,7 @@
                         localStorage.setItem('nick_story', finalNickname.textContent)
                     }
                     window.scrollTo(0, document.body.scrollHeight);
+                    if (localStorage.getItem('statistic_turn') !== 'no' && localStorage.getItem('nicknameStatsEnabled') !== 'no') {
                     fetch(`${APP_URL}`)
                         .then(response => {
                             if (!response.ok) throw new Error(`HTTP error: ${response.status}`);
@@ -500,6 +501,7 @@
                         .catch(err => {
                             console.error('Fetch error:', err);
                         });
+                    }
                 };
                 decoratedList.append(btn);
             });
@@ -617,5 +619,6 @@
         </script>
 <script src="apply_app_view.js"></script>
 <script src="site_enhancements.js"></script>
+<script src="generator_settings_runtime.js"></script>
 </body>
 </html>
