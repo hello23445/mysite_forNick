@@ -3069,7 +3069,10 @@
             font-size: 16px;
             margin-top: 10px;
         }
-    </style>
+    
+        .figure-container { justify-content: center; min-height: 100vh; box-sizing: border-box; }
+        .figure-container .minifigure { margin: auto; align-self: center; }
+</style>
 <div class="figure-container">
 <button 
     onclick="window.location.href = 'main.html'" 
@@ -4759,5 +4762,7 @@
   </script>
   <script src="apply_app_view.js"></script>
   <script src="site_enhancements.js"></script>
+<script>(function(){const p=document.querySelector('.figure-container');if(!p)return;const apply=()=>{const pinned=(localStorage.getItem('legoPreviewMode')||'fixed')==='fixed';p.style.setProperty('position',pinned?'sticky':'relative','important');p.style.setProperty('top',pinned?'0px':'auto','important');p.style.setProperty('align-self','stretch','important');p.style.setProperty('justify-content','center','important');p.style.setProperty('min-height','100vh','important');p.style.setProperty('box-sizing','border-box','important');p.querySelector('.minifigure')?.style.setProperty('align-self','center','important');};apply();window.addEventListener('pageshow',apply);window.addEventListener('resize',apply,{passive:true});})();</script>
+<script src="generator_settings_runtime.js"></script>
 </body>
 </html>
