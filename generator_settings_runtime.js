@@ -31,7 +31,7 @@
     };
   }
 
-  const emojiPattern = /\\p{Extended_Pictographic}/u;
+  const emojiPattern = new RegExp('\\\\p{Extended_Pictographic}', 'u');
   function applyDecorationSort() {
     const mode = localStorage.getItem(page.startsWith('nickname') ? 'nicknameDecorationSort' : 'descriptionDecorationSort') || 'all';
     document.querySelectorAll('.decorated-list button, #decorated-list button').forEach(button => {
