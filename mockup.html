@@ -7,7 +7,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <head>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-</head>
+<style>.mockup-sound-select{appearance:none;-webkit-appearance:none;width:100%;min-height:48px;padding:12px 42px 12px 14px!important;border:1px solid rgba(148,163,184,.35)!important;border-radius:14px!important;background-color:#172033!important;color:#f8fafc!important;font-size:14px!important;font-weight:600!important;outline:none!important;box-shadow:0 4px 14px rgba(0,0,0,.18)!important;background-repeat:no-repeat!important;background-position:right 14px center!important}.mockup-sound-select:focus{border-color:#818cf8!important}#mockupVideoSeek{accent-color:#818cf8;cursor:pointer}</style></head>
     <link href="https://cdn.jsdelivr.net/npm/tailwindcss@3.4.4/dist/tailwind.min.css" rel="stylesheet">
     <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
@@ -157,17 +157,18 @@
             </div>
             <div id="mockupSoundSettings" class="glass p-5 rounded-2xl flex-shrink-0" style="display:none;">
                 <h3 class="text-[10px] font-bold text-blue-400 mb-3 uppercase tracking-widest">7. Состояние звука</h3>
-                <select id="mockupSoundEnabled" class="w-full rounded-xl p-3 text-slate-900">
+                <select id="mockupSoundEnabled" class="mockup-sound-select w-full rounded-xl p-3 text-slate-900">
                     <option value="off">Выключить</option>
                     <option value="on">Включить</option>
                 </select>
                 <div id="mockupSoundOptions" style="display:none;margin-top:14px;">
                     <h3 class="text-[10px] font-bold text-blue-400 mb-3 uppercase tracking-widest">8. Звук</h3>
-                    <select id="mockupSoundChoice" class="w-full rounded-xl p-3 text-slate-900">
+                    <select id="mockupSoundChoice" class="mockup-sound-select w-full rounded-xl p-3 text-slate-900">
                         <option value="video">Звук самого видео</option>
                     </select>
                     <input id="mockupAudioUpload" type="file" accept="audio/*" multiple style="display:none;">
                     <button type="button" id="mockupAudioUploadButton" class="w-full mt-3 py-3 rounded-xl bg-indigo-600 text-white font-bold">Загрузить звук</button>
+                    <button type="button" id="mockupExtractAudioButton" class="w-full mt-2 py-3 rounded-xl bg-slate-700 text-white font-bold">Извлечь звук из видео</button>
                     <p id="mockupAudioLimit" class="text-xs text-slate-400 mt-2">До 10 загруженных звуков.</p>
                 </div>
             </div>
@@ -190,6 +191,13 @@
                     <div class="absolute inset-0 pointer-events-none z-30 bg-gradient-to-tr from-white/5 via-transparent to-transparent rounded-[inherit]"></div>
                     <div id="keyboard"></div>
                 </div>
+            </div>
+
+            <div id="mockupVideoControls" class="w-full max-w-[420px] mt-4 px-4 py-3 rounded-2xl bg-slate-900/90 border border-slate-700 flex items-center gap-3" style="display:none;">
+                <button type="button" id="mockupVideoPlayPause" class="w-11 h-11 shrink-0 rounded-full bg-indigo-600 text-white text-xl font-bold">Ⅱ</button>
+                <span id="mockupVideoCurrentTime" class="text-xs text-white tabular-nums">0:00</span>
+                <input id="mockupVideoSeek" type="range" min="0" max="1000" value="0" class="flex-1 min-w-0 accent-indigo-500">
+                <span id="mockupVideoDuration" class="text-xs text-white tabular-nums">0:00</span>
             </div>
         </div>
     </main>
