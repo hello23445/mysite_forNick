@@ -621,5 +621,16 @@
         </script>
 <script src="apply_app_view.js"></script>
 <script src="site_enhancements.js"></script>
+
+<script>
+(function(){
+ const mode=localStorage.getItem('nicknameDecorationSort')||'all';
+ const emoji=/\p{Extended_Pictographic}/u;
+ const list=document.getElementById('decorated-list');
+ const original=window.__nicknameDecorationFilterInstalled;
+ if(list&&!original){window.__nicknameDecorationFilterInstalled=true;const observer=new MutationObserver(()=>{list.querySelectorAll('button').forEach(btn=>{const t=btn.textContent||'';btn.hidden=mode==='emoji'?!emoji.test(t):mode==='symbols'?emoji.test(t):false;});});observer.observe(list,{childList:true,subtree:true});}
+ const send=document.getElementById('send-final');if(send){send.addEventListener('click',e=>{if((localStorage.getItem('nicknameShareMode')||'telegram')!=='other')return;e.preventDefault();e.stopImmediatePropagation();const value=document.getElementById('final-nickname')?.textContent||'';if(navigator.share)navigator.share({text:value}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(value);},true);}
+})();
+</script>
 </body>
 </html>
