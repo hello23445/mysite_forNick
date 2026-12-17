@@ -1201,10 +1201,14 @@
       var header = "";
       var content = "";
       switch(field) {
-        case 'url':
-          header = "Ссылка";
-          content = "Введите полный URL (http://, https://, t.me/) или Telegram username (@username).";
+        case 'url': {
+          const selectedType = document.getElementById('qrType')?.value || 'url';
+          if (selectedType === 'max') { header = 'MAX'; content = 'Введите ссылку на профиль или имя пользователя MAX. Например: https://max.ru/username или username.'; }
+          else if (selectedType === 'vk') { header = 'ВКонтакте'; content = 'Введите ссылку на страницу или короткое имя профиля ВКонтакте. Например: https://vk.com/username или username.'; }
+          else { header = 'Ссылка'; content = 'Введите адрес сайта (https:// или http://), ссылку Telegram (t.me/...) либо Telegram username (@username).'; }
           break;
+        }
+
         case 'wifiSSID':
           header = "SSID сети";
           content = "Введите имя WiFi сети, например: MyNetwork.";
