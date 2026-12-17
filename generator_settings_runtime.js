@@ -47,7 +47,7 @@
     const select = document.getElementById('emojiSelect');
     if (select) {
       if (!originalDecorationOptions || originalDecorationOptions.select !== select) {
-        originalDecorationOptions = { select, options: Array.from(select.options).map(option => option.cloneNode(true)) };
+        originalDecorationOptions = { select, options: Array.from(select.options).map(option => { const clone = option.cloneNode(true); clone.hidden = false; return clone; }) };
       }
       const selectedValue = select.value;
       const filtered = originalDecorationOptions.options.filter((option,index) => {
@@ -56,7 +56,7 @@
         return mode === 'emoji' ? hasEmoji : mode === 'symbols' ? !hasEmoji : true;
       });
       const values = filtered.map(option => option.value);
-      if (select.options.length !== filtered.length || Array.from(select.options).some((o,i)=>o.value!==filtered[i]?.value)) {
+      if (select.options.length !== filtered.length || Array.from(select.options).some((o,i)=>o.value!==filtered[i]?.value || o.hidden!==false)) {
         select.replaceChildren(...filtered.map(option => option.cloneNode(true)));
       }
       if (!values.includes(selectedValue)) {
