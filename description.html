@@ -1521,14 +1521,6 @@ else{
 <script src="apply_app_view.js"></script>
 <script src="site_enhancements.js"></script>
 
-<script>
-(function(){
- const select=document.getElementById('emojiSelect');
- if(select){const mode=localStorage.getItem('descriptionDecorationSort')||'all';const emoji=/\p{Extended_Pictographic}/u;Array.from(select.options).forEach((o,i)=>{if(i===0)return;const isEmoji=emoji.test(o.value);o.hidden=mode==='emoji'?!isEmoji:mode==='symbols'?isEmoji:false;});if(select.selectedOptions[0]?.hidden)select.value='';}
- // The preview debounce is applied inside updatePreview(), so every preview update follows the same preference.}
- const share=document.getElementById('shareBtn');if(share){share.addEventListener('click',e=>{if((localStorage.getItem('descriptionShareMode')||'telegram')!=='other')return;e.preventDefault();e.stopImmediatePropagation();const text=document.getElementById('result')?.textContent||'';if(navigator.share)navigator.share({text}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(text);if(localStorage.getItem('statistic_turn')!=='no'&&localStorage.getItem('descriptionStatsEnabled')!=='no'){localStorage.setItem('shared_descriptions',String(Number(localStorage.getItem('shared_descriptions')||0)+1));}},true);}
-})();
-</script>
 <script src="generator_settings_runtime.js"></script>
 </body>
 </html>
