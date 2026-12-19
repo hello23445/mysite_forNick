@@ -838,19 +838,26 @@ function initTokenButton(btnId) {
             isVisible = true;
             updateLabel();
         } else {
-            const textArea = document.createElement('textarea');
-            textArea.value = userToken;
-            document.body.appendChild(textArea);
-            textArea.select();
-            try {
-                document.execCommand('copy');
-                showAlertModal(lang === 'ru' ? 'Токен скопирован!' : 'Token copied!');
-            } catch (err) {
-                showAlertModal(lang === 'ru' ? 'Не удалось скопировать токен.' : 'Failed to copy token.');
-            }
-            document.body.removeChild(textArea);
-            isVisible = false;
-            updateLabel();
+            const finishCopy = success => {
+                showAlertModal(success ? (lang === 'ru' ? 'Токен скопирован!' : 'Token copied!') : (lang === 'ru' ? 'Не удалось скопировать токен.' : 'Failed to copy token.'));
+                isVisible = false;
+                updateLabel();
+            };
+            const fallbackCopy = () => {
+                const textArea = document.createElement('textarea');
+                textArea.value = userToken;
+                textArea.setAttribute('readonly', '');
+                textArea.style.position = 'fixed';
+                textArea.style.opacity = '0';
+                document.body.appendChild(textArea);
+                textArea.select();
+                let copied = false;
+                try { copied = document.execCommand('copy'); } catch (err) {}
+                textArea.remove();
+                finishCopy(copied);
+            };
+            if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(userToken).then(() => finishCopy(true)).catch(fallbackCopy);
+            else fallbackCopy();
         }
     };
 }
