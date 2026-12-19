@@ -1009,6 +1009,7 @@
     mockupVideoPlayPause?.addEventListener('click', function () { if (screenVideo.paused) screenVideo.play().catch(() => {}); else screenVideo.pause(); syncMockupVideoControls(); });
     mockupVideoSeek?.addEventListener('input', function () { if (Number.isFinite(screenVideo.duration) && screenVideo.duration > 0) screenVideo.currentTime = Number(this.value) / 1000 * screenVideo.duration; });
     ['timeupdate','durationchange','play','pause','loadedmetadata','ended'].forEach(eventName => screenVideo.addEventListener(eventName, syncMockupVideoControls));
+    screenVideo.addEventListener('seeked', function () { if (mockupPreviewAudio && Number.isFinite(screenVideo.currentTime)) { try { mockupPreviewAudio.currentTime = Math.min(screenVideo.currentTime, Number.isFinite(mockupPreviewAudio.duration) ? mockupPreviewAudio.duration : screenVideo.currentTime); } catch (e) {} syncMockupPreviewAudioPlayback(); } });
     function audioBufferToWav(buffer) {
         const channels=buffer.numberOfChannels, rate=buffer.sampleRate, frames=buffer.length, bytes=44+frames*channels*2, output=new ArrayBuffer(bytes), view=new DataView(output);
         const write=(offset,value)=>{for(let i=0;i<value.length;i++)view.setUint8(offset+i,value.charCodeAt(i));};
@@ -1501,7 +1502,9 @@
     function renderLibrary() {
         mediaStrip.innerHTML = '';
         const limit = getLimit();
-        mediaCount.textContent = t.count + ': ' + mediaItems.length + '/' + limit + ' · ' + t.totalSize + ': ' + formatMockupBytes(getMockupItemsSize(mediaItems));
+        const totalBytes = getMockupItemsSize(mediaItems);
+        const totalSizeText = localStorage.getItem('mockupSizeUnit') === 'kb' ? (totalBytes / 1024).toFixed(1) + ' KB' : (totalBytes / (1024 * 1024)).toFixed(2) + ' MB';
+        mediaCount.textContent = t.count + ': ' + mediaItems.length + '/' + limit + ' · ' + t.totalSize + ': ' + totalSizeText;
         if(applyAllSettingsBtn)applyAllSettingsBtn.disabled=!mediaItems.length||!currentMediaId;
         if(resetAllSettingsBtn)resetAllSettingsBtn.disabled=!mediaItems.length;
         if(deleteAllFilesBtn)deleteAllFilesBtn.disabled=!mediaItems.length;
