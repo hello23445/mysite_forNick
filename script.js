@@ -142,7 +142,9 @@ function showAlertModal(message) {
     }
     
     // Показываем модальное окно
-    errorMessage.textContent = message;
+    const errorTitle = document.getElementById('error-title');
+    if (errorTitle) errorTitle.textContent = message;
+    errorMessage.textContent = '';
     errorModal.classList.add('show');
     
     errorOkBtn.onclick = () => { errorModal.classList.remove('show'); };
