@@ -897,11 +897,14 @@ applyTranslations();
       ['История и проекты',keys.filter(k=>/history|project|mockup|media|draft|saved/i.test(k))],
       ['Остальные данные приложения',keys.filter(k=>!/user|lang|theme|setting|view|token|name|avatar|premium|stat|created_|copied_|shared_|usage_|story|history|project|mockup|media|draft|saved/i.test(k))]
     ];
-    preview.innerHTML='<strong>Будут удалены следующие данные:</strong><ul style="margin:10px 0 0 18px;padding:0;line-height:1.55">'+groups.filter(g=>g[1].length).map(g=>'<li>'+g[0]+': '+g[1].length+' записей</li>').join('')+'</ul><p style="margin:10px 0 0;color:#ffb4b4;font-size:13px">Всего: '+keys.length+' записей. Действие необратимо.</p>';
+    preview.innerHTML='<strong>Будут удалены следующие данные:</strong><ul style="margin:10px 0 0 18px;padding:0;line-height:1.55">'+groups.filter(g=>g[1].length).map(g=>'<li>'+g[0]+': '+g[1].length+' записей</li>').join('')+'<li>Файлы и настройки генератора «Мокап» (локальная база данных)</li></ul><p style="margin:10px 0 0;color:#ffb4b4;font-size:13px">Всего: '+keys.length+' записей и сохранённые материалы Мокапа. Действие необратимо.</p>';
     preview.style.display='block';deleteConfirmationReady=true;button.textContent='Подтвердить удаление';error.textContent='Проверьте перечень и нажмите «Подтвердить удаление».';return;
    }
-   try{localStorage.clear();window.location.replace('index.html');}
-   catch(e){error.textContent='Не удалось удалить локальные данные. Попробуйте ещё раз.';}
+   const finishDelete=()=>{localStorage.clear();window.location.replace('index.html');};
+   try{
+    if(window.indexedDB){const request=window.indexedDB.deleteDatabase('mockup-studio-media-v1');request.onsuccess=finishDelete;request.onerror=()=>{error.textContent='Не удалось удалить базу сохранённых материалов. Повторите попытку.';};request.onblocked=()=>{error.textContent='Закройте другие открытые окна генератора «Мокап» и повторите удаление.';};}
+    else finishDelete();
+   }catch(e){error.textContent='Не удалось удалить локальные данные. Попробуйте ещё раз.';}
   });
  };
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
