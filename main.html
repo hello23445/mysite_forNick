@@ -35,36 +35,35 @@
 #generatorSettingsCard .setting-line label{flex:1;min-width:0;overflow-wrap:anywhere}
 #generatorSettingsCard .toggle-icon{flex:0 0 auto;cursor:pointer}
 #generatorSettingsCard{box-sizing:border-box;min-width:0}#generatorSettingsCard > .collapsible-content{padding-top:2px;padding-bottom:2px}#generatorSettingsCard > .collapsible-content > .card:last-child{margin-bottom:2px}#dataSavingSettings{box-sizing:border-box;min-width:0}#dataSavingSettings > .card-header{min-height:48px}#dataSavingSettings > .card-header + div{box-sizing:border-box;min-width:0}#dataSavingSettings .generator-settings-select{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box}#dataSavingSettings .setting-line label{min-width:0;overflow-wrap:anywhere}@media(max-width:600px){#generatorSettingsCard{padding:10px!important}#dataSavingSettings .generator-settings-select{font-size:16px}#generatorSettingsCard .collapsible-content>.card{padding:12px;margin:10px 0}#generatorSettingsCard select{font-size:16px}#generatorSettingsCard .card-header h3{font-size:16px}#generatorSettingsCard > .collapsible-content{gap:0}#dataSavingSettings{margin-top:8px!important}}
-/* Compact outer generator-settings accordion to match neighboring sections */
+/* Actually compact the outer generator-settings card */
 #generatorSettingsCard{
-  padding:6px 12px!important;
+  padding:2px 10px!important;
   min-height:0!important;
   height:auto!important;
-  margin-top:12px!important;
-  margin-bottom:12px!important;
+  margin-top:8px!important;
+  margin-bottom:8px!important;
+  border-radius:18px!important;
 }
 #generatorSettingsCard>.card-header{
-  min-height:48px!important;
-  height:48px!important;
+  display:flex!important;
+  min-height:42px!important;
+  height:42px!important;
   padding:0!important;
   margin:0!important;
-  align-items:center!important;
+  gap:8px!important;
 }
 #generatorSettingsCard>.card-header h3{
-  margin:0 4px!important;
-  line-height:1.25!important;
-  font-size:16px!important;
+  margin:0 2px!important;
+  padding:0!important;
+  line-height:1.2!important;
+  font-size:15px!important;
 }
 #generatorSettingsCard>.card-header .icon-btn{
-  width:42px!important;
-  height:42px!important;
-  min-width:42px!important;
-  min-height:42px!important;
-  padding:0!important;
+  width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important;padding:0!important;
 }
 @media(max-width:600px){
-  #generatorSettingsCard{padding:6px 12px!important}
-  #generatorSettingsCard>.card-header{min-height:48px!important;height:48px!important}
+ #generatorSettingsCard{padding:2px 10px!important;margin-top:8px!important;margin-bottom:8px!important}
+ #generatorSettingsCard>.card-header{min-height:42px!important;height:42px!important}
 }
 </style>
 </head>
