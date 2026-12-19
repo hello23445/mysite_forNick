@@ -21,7 +21,63 @@
                 overflow-y: auto;
                 -webkit-overflow-scrolling: touch;
             }
-        </style>
+        
+/* Compact the inner generator setting cards */
+#generatorSettingsCard>.collapsible-content{
+  padding:4px 8px 8px!important;
+}
+#generatorSettingsCard>.collapsible-content>.card{
+  padding:7px 10px!important;
+  margin:7px 0!important;
+  border-radius:15px!important;
+  min-height:0!important;
+}
+#generatorSettingsCard>.collapsible-content>.card>.card-header{
+  min-height:42px!important;
+  height:42px!important;
+  gap:8px!important;
+  padding:0!important;
+}
+#generatorSettingsCard>.collapsible-content>.card>.card-header h3{
+  font-size:14px!important;
+  line-height:1.2!important;
+  margin:0!important;
+}
+#generatorSettingsCard>.collapsible-content>.card>.card-header .icon-btn{
+  width:36px!important;
+  height:36px!important;
+  min-width:36px!important;
+  min-height:36px!important;
+  padding:0!important;
+}
+#generatorSettingsCard>.collapsible-content>.card>div:not(.card-header){
+  padding-top:7px!important;
+  padding-bottom:5px!important;
+}
+#generatorSettingsCard .generator-setting-field{
+  margin-bottom:6px!important;
+}
+#generatorSettingsCard .generator-setting-field label.label{
+  margin:7px 0 4px!important;
+  font-size:13px!important;
+}
+#generatorSettingsCard .generator-settings-select{
+  padding:8px!important;
+  margin:4px 0 7px!important;
+  font-size:14px!important;
+}
+#generatorSettingsCard .setting-line{
+  min-height:36px!important;
+  margin-top:5px!important;
+  gap:8px!important;
+}
+@media(max-width:600px){
+ #generatorSettingsCard>.collapsible-content>.card{padding:6px 9px!important;margin:6px 0!important}
+ #generatorSettingsCard>.collapsible-content>.card>.card-header{min-height:38px!important;height:38px!important}
+ #generatorSettingsCard>.collapsible-content>.card>.card-header h3{font-size:14px!important}
+}
+
+</style>
 <style>
 /* Generator preferences: responsive, readable controls */
 #generatorSettingsCard > .collapsible-content{min-width:0;display:none}#generatorSettingsCard > .collapsible-content[style*="display: none"]{display:none!important}#generatorSettingsCard .collapsible-content>.card>div:not(.card-header){box-sizing:border-box;width:100%;min-width:0}#generatorSettingsCard .generator-setting-field select{width:100%}
