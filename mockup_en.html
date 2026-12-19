@@ -1073,6 +1073,9 @@
             mockupPreviewAudio.loop = true;
             mockupPreviewAudio.preload = 'auto';
         }
+        if (Number.isFinite(screenVideo.currentTime) && Number.isFinite(mockupPreviewAudio.duration) && Math.abs(mockupPreviewAudio.currentTime - screenVideo.currentTime) > 0.4) {
+            try { mockupPreviewAudio.currentTime = Math.min(screenVideo.currentTime, mockupPreviewAudio.duration); } catch (e) {}
+        }
         mockupPreviewAudio.play().catch(error => {
             console.warn('Selected mockup audio preview could not start:', error);
             window.showMessage(lang === 'ru' ? 'Tap the selected sound again to start playback.' : 'Tap the selected sound again to start playback.');
