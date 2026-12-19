@@ -1,6 +1,6 @@
 // script.js
 // Statistics opt-out: prevent new local statistic counters and uploads when disabled.
-const STATISTIC_STORAGE_KEYS = new Set(['created_nicknames','created_descriptions','created_profiles','created_lego','created_fonts','created_ascii_arts','created_qr_codes','created_musics','created_mockups','copied_color_codes','shared_colors','copied_nicknames','copied_descriptions','shared_nicknames','shared_descriptions','shared_qr_codes','shared_mockups','usage_day','usage_week','usage_month','last_day','last_week','last_month','copied_arts','shared_avatars','copied_fonts','shared_music','nick_story','desc_story']);
+const STATISTIC_STORAGE_KEYS = new Set(['created_nicknames','created_descriptions','created_profiles','created_lego','created_fonts','created_ascii_arts','created_qr_codes','created_musics','created_mockups','created_fonts','created_ascii_arts','created_qr_codes','created_musics','copied_color_codes','shared_colors','shared_music','shared_qr_codes','copied_fonts','copied_arts','copied_nicknames','copied_descriptions','shared_nicknames','shared_descriptions','shared_qr_codes','shared_mockups','usage_day','usage_week','usage_month','last_day','last_week','last_month','copied_arts','shared_avatars','copied_fonts','shared_music','nick_story','desc_story']);
 const GENERATOR_STATISTIC_KEYS = {
  nickname: new Set(['created_nicknames','nick_story','copied_nicknames','shared_nicknames']),
  description: new Set(['created_descriptions','desc_story','copied_descriptions','shared_descriptions']),
@@ -859,30 +859,42 @@ applyTranslations();
 (function(){
  const init=()=>{
   const $=id=>document.getElementById(id);
-  const defaults={projectSaveEnabled:'yes',projectRetentionMinutes:'10',nicknameShareMode:'telegram',nicknameDecorationSort:'all',nicknameStatsEnabled:'yes',descriptionShareMode:'telegram',descriptionDecorationSort:'all',descriptionPreviewDelay:'0',descriptionStatsEnabled:'yes',avatarPreviewMode:'fixed',avatarStatsEnabled:'yes',legoPreviewMode:'fixed',legoStatsEnabled:'yes'};
+  const defaults={projectSaveEnabled:'yes',projectRetentionMinutes:'10',nicknameShareMode:'telegram',nicknameDecorationSort:'all',nicknameStatsEnabled:'yes',descriptionShareMode:'telegram',descriptionDecorationSort:'all',descriptionPreviewDelay:'0',descriptionStatsEnabled:'yes',avatarPreviewMode:'fixed',avatarStatsEnabled:'yes',legoPreviewMode:'fixed',legoStatsEnabled:'yes',fontShareMode:'telegram',fontStatsEnabled:'yes',asciiResetPages:'yes',asciiStatsEnabled:'yes',qrStatsEnabled:'yes',musicStatsEnabled:'yes',colorsShareMode:'telegram',colorsBackgroundRefresh:'0',colorsStatsEnabled:'yes',mockupSizeUnit:'mb',mockupStatsEnabled:'yes'};
   Object.entries(defaults).forEach(([k,v])=>{if(localStorage.getItem(k)===null)localStorage.setItem(k,v);});
-  const toggles={projectSaveToggle:'projectSaveEnabled',nicknameStatsToggle:'nicknameStatsEnabled',descriptionStatsToggle:'descriptionStatsEnabled',avatarStatsToggle:'avatarStatsEnabled',legoStatsToggle:'legoStatsEnabled'};
+  const toggles={projectSaveToggle:'projectSaveEnabled',nicknameStatsToggle:'nicknameStatsEnabled',descriptionStatsToggle:'descriptionStatsEnabled',avatarStatsToggle:'avatarStatsEnabled',legoStatsToggle:'legoStatsEnabled',fontStatsToggle:'fontStatsEnabled',asciiResetPagesToggle:'asciiResetPages',asciiStatsToggle:'asciiStatsEnabled',qrStatsToggle:'qrStatsEnabled',musicStatsToggle:'musicStatsEnabled',colorsStatsToggle:'colorsStatsEnabled',mockupStatsToggle:'mockupStatsEnabled'};
   function drawToggle(el,on){el.dataset.checked=on?'yes':'no';const i=el.querySelector('i');if(i)i.className=on?'fa-solid fa-toggle-on':'fa-solid fa-toggle-off';}
   Object.entries(toggles).forEach(([id,key])=>{const el=$(id);if(!el||el.dataset.generatorSettingBound==='yes')return;el.dataset.generatorSettingBound='yes';drawToggle(el,localStorage.getItem(key)!=='no');el.addEventListener('click',()=>{const on=el.dataset.checked!=='yes';drawToggle(el,on);localStorage.setItem(key,on?'yes':'no');});});
-  const selects={projectRetentionSelect:'projectRetentionMinutes',nicknameShareMode:'nicknameShareMode',nicknameDecorationSort:'nicknameDecorationSort',descriptionShareMode:'descriptionShareMode',descriptionDecorationSort:'descriptionDecorationSort',descriptionPreviewDelay:'descriptionPreviewDelay',avatarPreviewMode:'avatarPreviewMode',legoPreviewMode:'legoPreviewMode'};
+  const selects={projectRetentionSelect:'projectRetentionMinutes',nicknameShareMode:'nicknameShareMode',nicknameDecorationSort:'nicknameDecorationSort',descriptionShareMode:'descriptionShareMode',descriptionDecorationSort:'descriptionDecorationSort',descriptionPreviewDelay:'descriptionPreviewDelay',avatarPreviewMode:'avatarPreviewMode',legoPreviewMode:'legoPreviewMode',fontShareMode:'fontShareMode',colorsShareMode:'colorsShareMode',colorsBackgroundRefresh:'colorsBackgroundRefresh',mockupSizeUnit:'mockupSizeUnit'};
   Object.entries(selects).forEach(([id,key])=>{const el=$(id);if(!el)return;const v=localStorage.getItem(key);if(v!==null&&Array.from(el.options).some(o=>o.value===v))el.value=v;if(el.dataset.generatorSettingBound==='yes')return;el.dataset.generatorSettingBound='yes';el.addEventListener('change',()=>localStorage.setItem(key,el.value));});
   const statSelect=$('statSelect');
   if(statSelect){statSelect.value=localStorage.getItem('statistic_turn')==='no'?'no':'yes';if(statSelect.dataset.generatorSettingBound!=='yes'){statSelect.dataset.generatorSettingBound='yes';statSelect.addEventListener('change',()=>localStorage.setItem('statistic_turn',statSelect.value==='yes'?'yes':'no'));}}
-  const modal=$('deleteAllDataModal'),code=$('deleteAllDataCode'),error=$('deleteAllDataError');
-  function close(){modal?.classList.remove('show');if(code)code.value='';if(error)error.textContent='';}
+  const modal=$('deleteAllDataModal'),code=$('deleteAllDataCode'),error=$('deleteAllDataError'),preview=$('deleteAllDataPreview');
+  let deleteConfirmationReady=false;
+  function close(){modal?.classList.remove('show');if(code)code.value='';if(error)error.textContent='';if(preview){preview.style.display='none';preview.innerHTML='';}deleteConfirmationReady=false;const b=$('confirmDeleteAllData');if(b){b.disabled=false;b.textContent='Удалить';}}
   $('openDeleteAllDataModal')?.addEventListener('click',()=>{modal.classList.add('show');code?.focus();});
   $('cancelDeleteAllData')?.addEventListener('click',close);
   modal?.addEventListener('click',e=>{if(e.target===modal)close();});
-  $('confirmDeleteAllData')?.addEventListener('click',async()=>{
-   const enteredCode=(code?.value||'').trim();
-   if(!enteredCode){error.textContent='Введите код, полученный у администрации.';return;}
-   const userToken=localStorage.getItem('userToken')||'';
-   if(!userToken){error.textContent='Не найден пользовательский токен. Данные не удалены.';return;}
-   const expectedCode='del_'+userToken.slice(0,3)+'_'+userToken.slice(-3);
-   if(enteredCode!==expectedCode){error.textContent='Неверный код. Проверьте его и попробуйте снова.';return;}
-   const button=$('confirmDeleteAllData');if(button)button.disabled=true;
+  $('confirmDeleteAllData')?.addEventListener('click',()=>{
+   const button=$('confirmDeleteAllData');
+   if(!deleteConfirmationReady){
+    const enteredCode=(code?.value||'').trim();
+    if(!enteredCode){error.textContent='Введите код, полученный у администрации.';return;}
+    const userToken=localStorage.getItem('userToken')||'';
+    if(!userToken){error.textContent='Не найден пользовательский токен. Данные не удалены.';return;}
+    const expectedCode='del_'+userToken+'_datas';
+    if(enteredCode!==expectedCode){error.textContent='Неверный код. Проверьте его и попробуйте снова.';return;}
+    const keys=Object.keys(localStorage);
+    const groups=[
+      ['Профиль и настройки',keys.filter(k=>/user|lang|theme|setting|view|token|name|avatar|premium/i.test(k))],
+      ['Статистика',keys.filter(k=>/stat|created_|copied_|shared_|usage_|story/i.test(k))],
+      ['История и проекты',keys.filter(k=>/history|project|mockup|media|draft|saved/i.test(k))],
+      ['Остальные данные приложения',keys.filter(k=>!/user|lang|theme|setting|view|token|name|avatar|premium|stat|created_|copied_|shared_|usage_|story|history|project|mockup|media|draft|saved/i.test(k))]
+    ];
+    preview.innerHTML='<strong>Будут удалены следующие данные:</strong><ul style="margin:10px 0 0 18px;padding:0;line-height:1.55">'+groups.filter(g=>g[1].length).map(g=>'<li>'+g[0]+': '+g[1].length+' записей</li>').join('')+'</ul><p style="margin:10px 0 0;color:#ffb4b4;font-size:13px">Всего: '+keys.length+' записей. Действие необратимо.</p>';
+    preview.style.display='block';deleteConfirmationReady=true;button.textContent='Подтвердить удаление';error.textContent='Проверьте перечень и нажмите «Подтвердить удаление».';return;
+   }
    try{localStorage.clear();window.location.replace('index.html');}
-   catch(e){error.textContent='Не удалось удалить локальные данные. Попробуйте ещё раз.';if(button)button.disabled=false;}
+   catch(e){error.textContent='Не удалось удалить локальные данные. Попробуйте ещё раз.';}
   });
  };
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
