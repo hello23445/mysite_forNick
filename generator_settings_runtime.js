@@ -7,7 +7,7 @@
     'created_descriptions','desc_story','copied_descriptions','shared_descriptions',
     'created_profiles','shared_avatars','created_lego','created_fonts','copied_fonts',
     'created_ascii_arts','copied_arts','created_qr_codes','created_qr','shared_qr_codes',
-    'created_musics','created_music','shared_music','created_mockups','shared_mockups',
+    'created_musics','created_music','shared_music','shared_fonts','created_mockups','shared_mockups',
     'copied_color_codes','shared_colors','usage_day','usage_week','usage_month',
     'last_day','last_week','last_month'
   ]);
