@@ -295,7 +295,8 @@
       document.body.style.background = value;
       // Keep action icons readable against the currently selected color.
       const luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-      const actionColor = luminance > 0.55 ? '#000' : '#fff';
+      const backgroundRefreshDisabled = localStorage.getItem('colorsBackgroundRefresh') === 'off';
+      const actionColor = backgroundRefreshDisabled ? '#fff' : (luminance > 0.55 ? '#000' : '#fff');
       document.documentElement.style.setProperty('--picker-action-color', actionColor);
       copyBtn.style.setProperty('color', actionColor, 'important');
     }
