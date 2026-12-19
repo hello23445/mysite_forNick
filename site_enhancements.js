@@ -101,7 +101,7 @@
       '.site-mockup-tools{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:9px}' +
       '.site-mockup-tools input,.site-mockup-tools select,.site-media-sort{min-width:0;width:100%;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:7px;font-size:10px}' +
       '.site-media-sort{max-width:150px}' +
-      '.site-media-actions{position:absolute;right:2px;bottom:2px;display:flex;gap:3px;align-items:center;z-index:5;margin:0;padding:2px;border-radius:6px;background:rgba(2,6,23,.82)}' +
+      '.site-media-actions{display:none!important}' +
       '.site-media-actions button{width:20px;height:20px;background:#172337;color:#dbeafe;border:1px solid #334155;border-radius:5px;padding:0;font-size:11px;line-height:18px}' +
       '.site-media-actions button:disabled{opacity:.35}' +
       '.site-library-extra{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}' +
