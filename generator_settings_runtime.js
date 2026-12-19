@@ -149,7 +149,7 @@
       const on=localStorage.getItem('asciiResetPages')!=='no';
       toggle.dataset.checked=on?'true':'false';
       const icon=toggle.querySelector('i');if(icon)icon.className=on?'fa-solid fa-toggle-on':'fa-solid fa-toggle-off';
-      toggle.addEventListener('click',()=>localStorage.setItem('asciiResetPages',toggle.dataset.checked==='true'?'no':'yes'));
+      toggle.addEventListener('click',()=>localStorage.setItem('asciiResetPages',toggle.dataset.checked==='true'?'yes':'no'));
     }
   }
 })();
