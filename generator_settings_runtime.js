@@ -54,8 +54,12 @@
     const mode=localStorage.getItem(page.startsWith('nickname')?'nicknameDecorationSort':'descriptionDecorationSort')||'all';
     document.querySelectorAll('.decorated-list button,#decorated-list button').forEach(button=>{
       const hasEmoji=isEmoji(button.textContent||button.getAttribute('data-decoration')||'');
-      button.hidden=mode==='emoji'?!hasEmoji:mode==='symbols'?hasEmoji:false;
-      button.setAttribute('aria-hidden',button.hidden?'true':'false');
+      const visible=mode==='emoji'?hasEmoji:mode==='symbols'?!hasEmoji:true;
+      // Use inline display as well as the hidden attribute because generator CSS
+      // may assign display styles directly to decoration buttons.
+      button.hidden=!visible;
+      button.style.display=visible?'':'none';
+      button.setAttribute('aria-hidden',visible?'false':'true');
     });
     const select=document.getElementById('emojiSelect');
     if(select){
@@ -82,66 +86,64 @@
     window.addEventListener('pageshow',applyDecorationSort);
   }
   function recordShare(key){localStorage.setItem(key,String(Number(localStorage.getItem(key)||0)+1));}
-  function shareText(text,title){
-    if(!text)return;
-    if((localStorage.getItem('fontShareMode')||'telegram')==='other'&&page.startsWith('font')){
-      if(navigator.share){navigator.share({title,text}).then(()=>recordShare('shared_fonts')).catch(e=>{if(e?.name!=='AbortError'&&navigator.clipboard?.writeText)navigator.clipboard.writeText(text).catch(()=>{});});}
-      else if(navigator.clipboard?.writeText)navigator.clipboard.writeText(text).catch(()=>{});
-      return;
+  function telegramShare(text){
+    const url='https://t.me/share/url?url=&text='+encodeURIComponent(text);
+    if(window.Telegram?.WebApp?.openTelegramLink)window.Telegram.WebApp.openTelegramLink(url);
+    else window.open(url,'_blank','noopener');
+  }
+  const ru=(document.documentElement.lang||localStorage.getItem('lang')||'ru').toLowerCase().startsWith('ru');
+  function systemShare(text,title){
+    if(navigator.share){navigator.share({title,text}).catch(error=>{if(error?.name!=='AbortError')console.warn('Sharing failed:',error);});}
+    else alert(ru?'Системное меню отправки не поддерживается в этом браузере.':'System sharing is not supported in this browser.');
+  }
+  function askShare(text,title,statKey){
+    let modal=document.getElementById('generatorShareChoiceModal');
+    if(!modal){
+      modal=document.createElement('div');modal.id='generatorShareChoiceModal';
+      modal.innerHTML='<div class="generator-share-choice-card" role="dialog" aria-modal="true" aria-labelledby="generatorShareChoiceTitle"><h3 id="generatorShareChoiceTitle"></h3><p class="generator-share-choice-description"></p><div class="generator-share-choice-actions"><button type="button" data-share-choice="telegram">Telegram</button><button type="button" data-share-choice="other"></button><button type="button" data-share-choice="cancel"></button></div></div>';
+      const style=document.createElement('style');
+      style.textContent='#generatorShareChoiceModal{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.68);backdrop-filter:blur(7px)}#generatorShareChoiceModal.show{display:flex}#generatorShareChoiceModal .generator-share-choice-card{width:min(100%,360px);padding:22px;border:1px solid rgba(135,120,255,.55);border-radius:20px;background:linear-gradient(145deg,#17134c,#090d35);color:#fff;box-shadow:0 18px 55px rgba(0,0,0,.45);text-align:center}#generatorShareChoiceModal h3{margin:0 0 8px;font-size:19px}#generatorShareChoiceModal p{margin:0 0 18px;color:#c9c8e8;font-size:14px}#generatorShareChoiceModal .generator-share-choice-actions{display:grid;gap:9px}#generatorShareChoiceModal button{border:1px solid rgba(150,140,255,.35);border-radius:12px;padding:12px 14px;background:#282078;color:#fff;font-weight:600;font-size:15px}#generatorShareChoiceModal button[data-share-choice="telegram"]{background:#5142df}#generatorShareChoiceModal button[data-share-choice="cancel"]{background:rgba(255,255,255,.08)}';
+      document.head.appendChild(style);document.body.appendChild(modal);
     }
-    if(navigator.share)navigator.share({title,text}).catch(e=>{if(e?.name!=='AbortError'&&navigator.clipboard?.writeText)navigator.clipboard.writeText(text).catch(()=>{});});
-    else if(navigator.clipboard?.writeText)navigator.clipboard.writeText(text).catch(()=>{});
+    modal.querySelector('h3').textContent=ru?'Как поделиться?':'How would you like to share?';
+    modal.querySelector('.generator-share-choice-description').textContent=ru?'Выберите способ отправки.':'Choose a sharing method.';
+    modal.querySelector('[data-share-choice="other"]').textContent=ru?'Другое приложение':'Another app';
+    modal.querySelector('[data-share-choice="cancel"]').textContent=ru?'Отмена':'Cancel';
+    modal.classList.add('show');
+    const close=()=>modal.classList.remove('show');
+    modal.querySelectorAll('[data-share-choice]').forEach(button=>{
+      button.onclick=()=>{
+        const choice=button.dataset.shareChoice;close();
+        if(choice==='telegram'){telegramShare(text);recordShare(statKey);}
+        else if(choice==='other'){systemShare(text,title);recordShare(statKey);}
+      };
+    });
+    modal.onclick=event=>{if(event.target===modal)close();};
   }
-  const fontShare=document.getElementById('telegramBtn');
-  if(fontShare&&page.startsWith('font')){
-    fontShare.addEventListener('click',event=>{
-      if((localStorage.getItem('fontShareMode')||'telegram')!=='other')return;
+  function shareText(text,title,mode,statKey){
+    if(!text)return;
+    if(mode==='ask'){askShare(text,title,statKey);return;}
+    if(mode==='telegram'){telegramShare(text);recordShare(statKey);return;}
+    systemShare(text,title);recordShare(statKey);
+  }
+  function interceptShare(button,getText,title,modeKey,statKey){
+    if(!button)return;
+    button.addEventListener('click',event=>{
+      const mode=localStorage.getItem(modeKey)||'telegram';
+      if(mode!=='other'&&mode!=='ask')return;
       event.preventDefault();event.stopImmediatePropagation();
-      shareText(document.getElementById('userText')?.value||'','Font');
+      shareText(getText(),title,mode,statKey);
     },true);
   }
-  const nicknameShare=document.getElementById('send-final');
-  if(nicknameShare&&page.startsWith('nickname')){
-    nicknameShare.addEventListener('click',event=>{
-      if((localStorage.getItem('nicknameShareMode')||'telegram')!=='other')return;
-      event.preventDefault();event.stopImmediatePropagation();recordShare('shared_nicknames');
-      shareText(document.getElementById('final-nickname')?.textContent||'','Nickname');
-    },true);
-  }
-  const descriptionShare=document.getElementById('shareBtn');
-  if(descriptionShare&&page.startsWith('description')){
-    descriptionShare.addEventListener('click',event=>{
-      if((localStorage.getItem('descriptionShareMode')||'telegram')!=='other')return;
-      event.preventDefault();event.stopImmediatePropagation();recordShare('shared_descriptions');
-      shareText(document.getElementById('result')?.textContent||'','Description');
-    },true);
-  }
+  if(page.startsWith('font'))interceptShare(document.getElementById('telegramBtn'),()=>document.getElementById('userText')?.value||'','Font','fontShareMode','shared_fonts');
+  if(page.startsWith('nickname'))interceptShare(document.getElementById('send-final'),()=>document.getElementById('final-nickname')?.textContent||'','Nickname','nicknameShareMode','shared_nicknames');
+  if(page.startsWith('description'))interceptShare(document.getElementById('shareBtn'),()=>document.getElementById('result')?.textContent||'','Description','descriptionShareMode','shared_descriptions');
   if(page.startsWith('colors')){
     const input=document.querySelector('.hex');
-    const share=document.getElementById('shareColorBtn');
-    if(share&&input){
-      share.addEventListener('click',event=>{
-        if((localStorage.getItem('colorsShareMode')||'telegram')!=='other')return;
-        event.preventDefault();event.stopImmediatePropagation();
-        const format=document.querySelector('.format-buttons button.active')?.dataset.format||'HEX';
-        shareText(format+': '+input.value,'Color');
-        recordShare('shared_colors');
-      },true);
-    }
-    const mode=localStorage.getItem('colorsBackgroundRefresh')||'0';
-    if(mode==='off'){document.body.style.backgroundColor='#071b49';}
-    else if(mode!=='0'){
-      let timer=null,lastColor=document.body.style.backgroundColor||getComputedStyle(document.body).backgroundColor;
-      const observer=new MutationObserver(()=>{
-        const next=document.body.style.backgroundColor;
-        if(!next||next===lastColor)return;
-        observer.disconnect();document.body.style.backgroundColor=lastColor;
-        clearTimeout(timer);
-        timer=setTimeout(()=>{lastColor=next;document.body.style.backgroundColor=next;observer.observe(document.body,{attributes:true,attributeFilter:['style']});},Number(mode)*1000);
-        observer.observe(document.body,{attributes:true,attributeFilter:['style']});
-      });
-      observer.observe(document.body,{attributes:true,attributeFilter:['style']});
-    }
+    interceptShare(document.getElementById('shareColorBtn'),()=>{
+      const format=document.querySelector('.format-buttons button.active')?.dataset.format||'HEX';
+      return format+': '+(input?.value||'');
+    },'Color','colorsShareMode','shared_colors');
   }
   if(page.startsWith('ascii')){
     const toggle=document.getElementById('resetPages');
