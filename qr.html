@@ -322,7 +322,7 @@
     (function(){
       const banned = ['говно','хейт','порно','fuck','fucking','bitch','asshole','nigger','nigga','retard','идиот','сука'];
       function containsBad(text){ if(!text) return false; const s=text.toLowerCase(); return banned.some(w=>s.includes(w)); }
-      function handler(e){ const el=e.target; if(containsBad(el.value)){ alert('Field contains inappropriate words.'); el.value=''; }}
+      function handler(e){ const el=e.target; if(containsBad(el.value)){ alert('Поле содержит недопустимые слова.'); el.value=''; }}
       document.addEventListener('DOMContentLoaded', ()=>{
         document.querySelectorAll('input, textarea').forEach(el=>{ el.addEventListener('input', handler); el.addEventListener('blur', handler); });
       });
