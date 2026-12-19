@@ -155,8 +155,6 @@
         margin-bottom: 10px;
       }
     }
-  
-    .share-color-btn { flex:0 0 42px; width:42px; height:42px; display:inline-flex; align-items:center; justify-content:center; margin:0; padding:0; border:0; border-radius:0; background:transparent!important; color:var(--picker-action-color,#fff); font-size:1.2rem; cursor:pointer; touch-action:manipulation; box-shadow:none!important; } .share-color-btn:hover,.share-color-btn:focus-visible { background:transparent!important; opacity:.72; outline:none; } .share-color-btn:active { transform:scale(.94); }
 </style>
 </head>
 <body>
@@ -171,7 +169,7 @@
     </div>
     <div class="input-group">
       <input type="text" class="hex" value="#ff1717" maxlength="30">
-      <button type="button" class="share-color-btn" id="shareColorBtn" title="Share color" aria-label="Share color"><i class="fa-solid fa-arrow-up-from-bracket" aria-hidden="true"></i></button><button class="copy-btn" title="Copy"><i class="fa-solid fa-copy"></i></button>
+      <button class="copy-btn" title="Copy"><i class="fa-solid fa-copy"></i></button>
     </div>
     <div class="alpha-overlay">
       <div class="checkerboard"></div>
@@ -300,8 +298,6 @@
       const actionColor = luminance > 0.55 ? '#000' : '#fff';
       document.documentElement.style.setProperty('--picker-action-color', actionColor);
       copyBtn.style.setProperty('color', actionColor, 'important');
-      const shareButton = document.getElementById('shareColorBtn');
-      if (shareButton) shareButton.style.setProperty('color', actionColor, 'important');
     }
 
     function drawHuePointer() {
