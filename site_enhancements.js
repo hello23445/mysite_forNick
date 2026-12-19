@@ -977,7 +977,7 @@
     enhanceLego();
     enhanceAscii();
     enhanceQr();
-    enhanceColorPicker();
+    // Color share button intentionally removed; keep only the copy button.
     enhanceFont();
     enhanceDecemberTasks();
   }
