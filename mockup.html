@@ -7,7 +7,9 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <head>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-<style>.mockup-sound-select{appearance:none;-webkit-appearance:none;width:100%;min-height:48px;padding:12px 42px 12px 14px!important;border:1px solid rgba(148,163,184,.35)!important;border-radius:14px!important;background-color:#172033!important;color:#f8fafc!important;font-size:14px!important;font-weight:600!important;outline:none!important;box-shadow:0 4px 14px rgba(0,0,0,.18)!important;background-repeat:no-repeat!important;background-position:right 14px center!important}.mockup-sound-select:focus{border-color:#818cf8!important}#mockupVideoSeek{accent-color:#818cf8;cursor:pointer}</style></head>
+<style>.mockup-sound-select{appearance:none;-webkit-appearance:none;width:100%;min-height:48px;padding:12px 42px 12px 14px!important;border:1px solid rgba(148,163,184,.35)!important;border-radius:14px!important;background-color:#172033!important;color:#f8fafc!important;font-size:14px!important;font-weight:600!important;outline:none!important;box-shadow:0 4px 14px rgba(0,0,0,.18)!important;background-repeat:no-repeat!important;background-position:right 14px center!important}.mockup-sound-select:focus{border-color:#818cf8!important}#mockupVideoSeek{accent-color:#818cf8;cursor:pointer}
+<style>.mockup-more-colors{border:1px solid rgba(148,163,184,.45);border-radius:999px;padding:5px 12px;color:#e2e8f0;background:rgba(51,65,85,.65);font-size:11px;font-weight:700;cursor:pointer;min-height:28px}.mockup-more-colors:active{transform:scale(.97)}</style>
+</style></head>
     <link href="https://cdn.jsdelivr.net/npm/tailwindcss@3.4.4/dist/tailwind.min.css" rel="stylesheet">
     <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
@@ -535,6 +537,8 @@
         let midnightBtn = null;
         colors.forEach(c => {
             const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.dataset.mockupColor = c.hex.toLowerCase();
             btn.className = "w-7 h-7 rounded-full border-2 border-slate-700 hover:scale-110 transition-transform relative group";
             btn.style.backgroundColor = c.hex;
             btn.title = c.nameRu || c.name;
@@ -652,6 +656,33 @@
             if (/^#[0-9a-f]{6}$/i.test(value)) applyBackgroundColor(value, true);
         });
         applyBackgroundColor('#0b0f19', false);
+
+        // Keep both color palettes visually consistent and reveal extra swatches on demand.
+        function addMockupPaletteMoreButton(palette, selector, customControls) {
+            const swatches = Array.from(palette.querySelectorAll(selector));
+            const visibleCount = 10;
+            if (swatches.length <= visibleCount) return;
+            swatches.forEach((button, index) => {
+                if (index >= visibleCount) button.style.display = 'none';
+            });
+            const more = document.createElement('button');
+            more.type = 'button';
+            more.className = 'mockup-more-colors';
+            more.textContent = lang === 'ru' ? 'Ещё' : 'More';
+            more.setAttribute('aria-expanded', 'false');
+            more.addEventListener('click', () => {
+                const expanded = more.getAttribute('aria-expanded') === 'true';
+                swatches.forEach((button, index) => {
+                    if (index >= visibleCount) button.style.display = expanded ? 'none' : '';
+                });
+                more.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+                more.textContent = expanded ? (lang === 'ru' ? 'Ещё' : 'More') : (lang === 'ru' ? 'Свернуть' : 'Show less');
+            });
+            palette.insertBefore(more, customControls);
+        }
+        addMockupPaletteMoreButton(document.getElementById('colorPalette'), 'button[data-mockup-color]', customColorContainer);
+        addMockupPaletteMoreButton(backgroundPalette, 'button[data-background-color]', backgroundCustomControls);
+
 
 
         customColorPicker.addEventListener('change', function(e) {
