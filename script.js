@@ -916,6 +916,7 @@ function translateGeneratorSettings(){
 }
 
 applyTranslations();
+translateGeneratorSettings();
 // Extended settings UI wiring.
 (function(){
  const init=()=>{
@@ -983,6 +984,7 @@ document.getElementById('langSelect').onchange = function() {
     lang = this.value;
     localStorage.setItem('lang', lang);
     applyTranslations();
+    translateGeneratorSettings();
     initTokenButton('tok');
 };
 document.getElementById('statSelect').onchange = function() {
