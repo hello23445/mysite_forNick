@@ -914,7 +914,6 @@ function translateGeneratorSettings(){
         if(texts[original]) el.textContent=en?texts[original]:original;
       });
     });
-    translateGeneratorSettings();
 }
 
 applyTranslations();
