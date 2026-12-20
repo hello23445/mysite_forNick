@@ -103,7 +103,9 @@
         .key {
             width: 8%; height: 18px; background: #333; border: 1px solid #222; border-radius: 2px; flex-shrink: 0;
         }
-    </style>
+    
+<style>.mockup-more-colors{border:1px solid rgba(148,163,184,.45);border-radius:999px;padding:5px 12px;color:#e2e8f0;background:rgba(51,65,85,.65);font-size:11px;font-weight:700;cursor:pointer;min-height:28px}.mockup-more-colors:active{transform:scale(.97)}</style>
+</style>
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -532,6 +534,8 @@
         let midnightBtn = null;
         colors.forEach(c => {
             const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.dataset.mockupColor = c.hex.toLowerCase();
             btn.className = "w-7 h-7 rounded-full border-2 border-slate-700 hover:scale-110 transition-transform relative group";
             btn.style.backgroundColor = c.hex;
             btn.title = c.name || c.nameRu;
@@ -649,6 +653,33 @@
             if (/^#[0-9a-f]{6}$/i.test(value)) applyBackgroundColor(value, true);
         });
         applyBackgroundColor('#0b0f19', false);
+
+        // Keep both color palettes visually consistent and reveal extra swatches on demand.
+        function addMockupPaletteMoreButton(palette, selector, customControls) {
+            const swatches = Array.from(palette.querySelectorAll(selector));
+            const visibleCount = 10;
+            if (swatches.length <= visibleCount) return;
+            swatches.forEach((button, index) => {
+                if (index >= visibleCount) button.style.display = 'none';
+            });
+            const more = document.createElement('button');
+            more.type = 'button';
+            more.className = 'mockup-more-colors';
+            more.textContent = lang === 'ru' ? 'Ещё' : 'More';
+            more.setAttribute('aria-expanded', 'false');
+            more.addEventListener('click', () => {
+                const expanded = more.getAttribute('aria-expanded') === 'true';
+                swatches.forEach((button, index) => {
+                    if (index >= visibleCount) button.style.display = expanded ? 'none' : '';
+                });
+                more.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+                more.textContent = expanded ? (lang === 'ru' ? 'Ещё' : 'More') : (lang === 'ru' ? 'Свернуть' : 'Show less');
+            });
+            palette.insertBefore(more, customControls);
+        }
+        addMockupPaletteMoreButton(document.getElementById('colorPalette'), 'button[data-mockup-color]', customColorContainer);
+        addMockupPaletteMoreButton(backgroundPalette, 'button[data-background-color]', backgroundCustomControls);
+
 
 
         customColorPicker.addEventListener('change', function(e) {
