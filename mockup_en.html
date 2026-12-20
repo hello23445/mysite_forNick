@@ -1114,11 +1114,35 @@
         if (Number.isFinite(screenVideo.currentTime) && Number.isFinite(mockupPreviewAudio.duration) && Math.abs(mockupPreviewAudio.currentTime - screenVideo.currentTime) > 0.4) {
             try { mockupPreviewAudio.currentTime = Math.min(screenVideo.currentTime, mockupPreviewAudio.duration); } catch (e) {}
         }
-        mockupPreviewAudio.play().catch(error => {
+        syncMockupPreviewAudioPlayback();
+    }
+
+    // Keep separately loaded audio strictly synchronized with the preview video.
+    let mockupPreviewPlaybackToken = 0;
+    function syncMockupPreviewAudioPlayback() {
+        const playbackToken = ++mockupPreviewPlaybackToken;
+        if (!mockupPreviewAudio) return;
+        if (!screenVideo || screenVideo.paused || screenVideo.ended) {
+            mockupPreviewAudio.pause();
+            if (screenVideo?.ended) mockupPreviewAudio.currentTime = 0;
+            return;
+        }
+        if (Number.isFinite(screenVideo.currentTime) && Number.isFinite(mockupPreviewAudio.duration) && Math.abs(mockupPreviewAudio.currentTime - screenVideo.currentTime) > 0.4) {
+            try { mockupPreviewAudio.currentTime = Math.min(screenVideo.currentTime, mockupPreviewAudio.duration); } catch (e) {}
+        }
+        // A pending play() may resolve after the video has already been paused.
+        mockupPreviewAudio.play().then(() => {
+            if (playbackToken !== mockupPreviewPlaybackToken || !screenVideo || screenVideo.paused || screenVideo.ended) {
+                mockupPreviewAudio?.pause();
+            }
+        }).catch(error => {
             console.warn('Selected mockup audio preview could not start:', error);
             window.showMessage(lang === 'ru' ? 'Tap the selected sound again to start playback.' : 'Tap the selected sound again to start playback.');
         });
     }
+    ['play','pause','ended'].forEach(eventName => {
+        screenVideo.addEventListener(eventName, syncMockupPreviewAudioPlayback);
+    });
 
 
     let mockupTrimmedSoundId = null;
