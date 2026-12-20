@@ -774,9 +774,14 @@
     const backgroundPalette = document.getElementById('backgroundColorPalette');
     if (typeSelect) {
       [['max', 'MAX'], ['vk', ru ? 'ВКонтакте' : 'VK']].forEach(function (entry) {
-        if (!Array.from(typeSelect.options).some(function (option) { return option.value === entry[0]; })) {
-          const option = document.createElement('option'); option.value = entry[0]; option.textContent = entry[1]; typeSelect.appendChild(option);
+        let option = Array.from(typeSelect.options).find(function (item) { return item.value === entry[0]; });
+        if (!option) {
+          option = document.createElement('option');
+          option.value = entry[0];
+          option.textContent = entry[1];
         }
+        // Всегда переносим MAX и ВКонтакте в конец списка, сохраняя порядок.
+        typeSelect.appendChild(option);
       });
       if (typeof window.updateForm === 'function' && !window.updateForm.__siteWrapped) {
         const originalUpdate = window.updateForm;
