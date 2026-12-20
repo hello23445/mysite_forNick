@@ -92,6 +92,9 @@
 
   /* Mockup: device discovery, library sorting, bulk actions and persistent order. */
   function enhanceMockup() {
+    // mockup.html/mockup_en.html уже содержат собственные фильтры устройств,
+    // сортировку и действия библиотеки. Не добавляем второй комплект элементов.
+    if (document.getElementById('mockupDeviceSearch') && document.getElementById('mockupMediaSort')) return;
     const deviceList = document.getElementById('deviceList');
     const mediaStrip = document.getElementById('mockupMediaStrip');
     const libraryHead = document.querySelector('.mockup-library-head');
