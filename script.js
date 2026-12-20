@@ -863,6 +863,39 @@ function initTokenButton(btnId) {
         }
     };
 }
+
+function translateGeneratorSettings(){
+    const en = lang === 'en';
+    const root = document.getElementById('generatorSettingsCard');
+    if (!root) return;
+    const labels = {
+      'Настройка генераторов':'Generator settings','Никнейм':'Nickname','Описание':'Description',
+      'Аватарка':'Avatar','Лего':'Lego','Шрифт':'Font','Символ-арт':'ASCII art',
+      'QR-код':'QR code','Музыка':'Music','Цвета':'Colors','Мокап':'Mockup',
+      'Поделиться':'Sharing','Сортировка списка украшений':'Decoration list sorting',
+      'Сбор статистики':'Collect statistics','Состояние предпросмотра':'Preview mode',
+      'Сбрасывать страницы':'Reset pages','Частота обновления предпросмотра':'Preview refresh frequency',
+      'Размер файлов':'File size unit'
+    };
+    const options = {
+      'Делиться в Telegram':'Share via Telegram','Делиться через другое':'Share via another app',
+      'Делиться в другое':'Share via another app','Спрашивать':'Ask every time',
+      'Все':'All','Только символы':'Symbols only','Только эмодзи':'Emoji only',
+      'Закрепить':'Fixed','Открепить':'Floating','Сразу':'Immediately',
+      'С задержкой 3 секунд':'After 3 seconds','С задержкой 5 секунд':'After 5 seconds'
+    };
+    root.querySelectorAll('h3,label').forEach(el=>{
+      const original=el.dataset.generatorRuText || el.textContent.trim();
+      if(!el.dataset.generatorRuText) el.dataset.generatorRuText=original;
+      el.textContent=en?(labels[original]||original):original;
+    });
+    root.querySelectorAll('option').forEach(el=>{
+      const original=el.dataset.generatorRuText || el.textContent.trim();
+      if(!el.dataset.generatorRuText) el.dataset.generatorRuText=original;
+      el.textContent=en?(options[original]||original):original;
+    });
+}
+
 applyTranslations();
 // Extended settings UI wiring.
 (function(){
