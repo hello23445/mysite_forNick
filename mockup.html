@@ -660,7 +660,7 @@
         // Keep both color palettes visually consistent and reveal extra swatches on demand.
         function addMockupPaletteMoreButton(palette, selector, customControls) {
             const swatches = Array.from(palette.querySelectorAll(selector));
-            const visibleCount = 10;
+            const visibleCount = 6;
             if (swatches.length <= visibleCount) return;
             swatches.forEach((button, index) => {
                 if (index >= visibleCount) button.style.display = 'none';
@@ -668,7 +668,7 @@
             const more = document.createElement('button');
             more.type = 'button';
             more.className = 'mockup-more-colors';
-            more.textContent = lang === 'ru' ? 'Ещё' : 'More';
+            more.textContent = document.documentElement.lang === 'ru' ? 'Ещё' : 'More';
             more.setAttribute('aria-expanded', 'false');
             more.addEventListener('click', () => {
                 const expanded = more.getAttribute('aria-expanded') === 'true';
@@ -676,7 +676,7 @@
                     if (index >= visibleCount) button.style.display = expanded ? 'none' : '';
                 });
                 more.setAttribute('aria-expanded', expanded ? 'false' : 'true');
-                more.textContent = expanded ? (lang === 'ru' ? 'Ещё' : 'More') : (lang === 'ru' ? 'Свернуть' : 'Show less');
+                more.textContent = expanded ? (document.documentElement.lang === 'ru' ? 'Ещё' : 'More') : (document.documentElement.lang === 'ru' ? 'Свернуть' : 'Show less');
             });
             palette.insertBefore(more, customControls);
         }
@@ -1508,9 +1508,9 @@
     function updateMockupColorBanner(id,label,hex){const el=document.getElementById(id);if(!el)return;el.querySelector('span').style.backgroundColor=hex;el.querySelector('strong').textContent=label;el.querySelector('code').textContent=String(hex).toUpperCase();}
     document.getElementById('colorPalette').addEventListener('click',function(e){const b=e.target.closest('button');if(!b)return;const hex=b.dataset.mockupColor||b.style.backgroundColor;const item=colors.find(c=>c.hex.toLowerCase()===String(hex).toLowerCase());updateMockupColorBanner('mockupBodyColorBanner',item?(lang==='ru'?item.nameRu:item.name):(lang==='ru'?'Пользовательский цвет':'Custom color'),hex);});
     document.getElementById('mockupBackgroundPalette').addEventListener('click',function(e){const b=e.target.closest('button');if(!b)return;const hex=b.dataset.backgroundColor||b.style.backgroundColor;const item=colors.find(c=>c.hex.toLowerCase()===String(hex).toLowerCase());updateMockupColorBanner('mockupBackgroundColorBanner',item?(lang==='ru'?item.nameRu:item.name):(lang==='ru'?'Пользовательский цвет':'Custom color'),hex);});
-    const colorButtons = Array.from(document.querySelectorAll('#colorPalette button'));
+    const colorButtons = Array.from(document.querySelectorAll('#colorPalette button[data-mockup-color]'));
     colorButtons.forEach(function (button, index) {
-        if (colors[index]) button.dataset.mockupColor = colors[index].hex;
+        // Each swatch already carries its own color value; leave utility controls untouched.
         if (typeof button.onclick !== 'function') return;
         const original = button.onclick;
         button.onclick = function (event) {
