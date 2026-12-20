@@ -93,8 +93,9 @@
   }
   const ru=(document.documentElement.lang||localStorage.getItem('lang')||'ru').toLowerCase().startsWith('ru');
   function systemShare(text,title){
-    if(navigator.share){navigator.share({title,text}).catch(error=>{if(error?.name!=='AbortError')console.warn('Sharing failed:',error);});}
-    else alert(ru?'Системное меню отправки не поддерживается в этом браузере.':'System sharing is not supported in this browser.');
+    if(navigator.share){return navigator.share({title,text}).catch(error=>{if(error?.name!=='AbortError')console.warn('Sharing failed:',error);});}
+    alert(ru?'Системное меню отправки не поддерживается в этом браузере.':'System sharing is not supported in this browser.');
+    return Promise.resolve();
   }
   function askShare(text,title,statKey){
     let modal=document.getElementById('generatorShareChoiceModal');
@@ -113,9 +114,13 @@
     const close=()=>modal.classList.remove('show');
     modal.querySelectorAll('[data-share-choice]').forEach(button=>{
       button.onclick=()=>{
-        const choice=button.dataset.shareChoice;close();
-        if(choice==='telegram'){telegramShare(text);recordShare(statKey);}
-        else if(choice==='other'){systemShare(text,title);recordShare(statKey);}
+        const choice=button.dataset.shareChoice;
+        if(choice==='telegram'){close();telegramShare(text);recordShare(statKey);}
+        else if(choice==='other'){
+          button.disabled=true;
+          Promise.resolve(systemShare(text,title)).finally(()=>{button.disabled=false;close();});
+          recordShare(statKey);
+        } else close();
       };
     });
     modal.onclick=event=>{if(event.target===modal)close();};
