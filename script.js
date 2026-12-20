@@ -866,8 +866,8 @@ function initTokenButton(btnId) {
 
 function translateGeneratorSettings(){
     const en = lang === 'en';
-    const root = document.getElementById('generatorSettingsCard');
-    if (!root) return;
+    const roots = [document.getElementById('generatorSettingsCard'), document.getElementById('dataSavingSettings')].filter(Boolean);
+    if (!roots.length) return;
     const labels = {
       'Настройка генераторов':'Generator settings','Никнейм':'Nickname','Описание':'Description',
       'Аватарка':'Avatar','Лего':'Lego','Шрифт':'Font','Символ-арт':'ASCII art',
@@ -875,24 +875,43 @@ function translateGeneratorSettings(){
       'Поделиться':'Sharing','Сортировка списка украшений':'Decoration list sorting',
       'Сбор статистики':'Collect statistics','Состояние предпросмотра':'Preview mode',
       'Сбрасывать страницы':'Reset pages','Частота обновления предпросмотра':'Preview refresh frequency',
-      'Размер файлов':'File size unit'
+      'Размер файлов':'File size unit','Показывать размер загруженных материалов в':'Show uploaded material size in',
+      'Сохранение данных':'Data saving','Сохранение проектов':'Save projects',
+      'Время хранения проектов':'Project retention period'
     };
     const options = {
       'Делиться в Telegram':'Share via Telegram','Делиться через другое':'Share via another app',
       'Делиться в другое':'Share via another app','Спрашивать':'Ask every time',
       'Все':'All','Только символы':'Symbols only','Только эмодзи':'Emoji only',
       'Закрепить':'Fixed','Открепить':'Floating','Сразу':'Immediately',
-      'С задержкой 3 секунд':'After 3 seconds','С задержкой 5 секунд':'After 5 seconds'
+      'С задержкой 3 секунд':'After 3 seconds','С задержкой 5 секунд':'After 5 seconds',
+      'Мегабайт':'Megabytes','Килобайт':'Kilobytes',
+      '1 минута':'1 minute','5 минут':'5 minutes','10 минут':'10 minutes','20 минут':'20 minutes',
+      '30 минут':'30 minutes','40 минут':'40 minutes','50 минут':'50 minutes','1 час':'1 hour',
+      '2 часа':'2 hours','6 часов':'6 hours','10 часов':'10 hours','24 часа':'24 hours',
+      '48 часов':'48 hours','72 часа':'72 hours','96 часов':'96 hours'
     };
-    root.querySelectorAll('h3,label').forEach(el=>{
-      const original=el.dataset.generatorRuText || el.textContent.trim();
-      if(!el.dataset.generatorRuText) el.dataset.generatorRuText=original;
-      el.textContent=en?(labels[original]||original):original;
-    });
-    root.querySelectorAll('option').forEach(el=>{
-      const original=el.dataset.generatorRuText || el.textContent.trim();
-      if(!el.dataset.generatorRuText) el.dataset.generatorRuText=original;
-      el.textContent=en?(options[original]||original):original;
+    const texts = {
+      'Включите эту опцию, чтобы не терять изменения при случайном закрытии генератора или выходе из приложения.':'Enable this option to keep your changes if you accidentally close a generator or leave the app.',
+      'Через указанное время сохранённые проекты автоматически удаляются.':'Saved projects are automatically deleted after the selected period.',
+      'Удалить все мои данные':'Delete all my data'
+    };
+    roots.forEach(root=>{
+      root.querySelectorAll('h3,label').forEach(el=>{
+        const original=el.dataset.generatorRuText || el.textContent.trim();
+        if(!el.dataset.generatorRuText) el.dataset.generatorRuText=original;
+        el.textContent=en?(labels[original]||original):original;
+      });
+      root.querySelectorAll('option').forEach(el=>{
+        const original=el.dataset.generatorRuText || el.textContent.trim();
+        if(!el.dataset.generatorRuText) el.dataset.generatorRuText=original;
+        el.textContent=en?(options[original]||original):original;
+      });
+      root.querySelectorAll('p,button').forEach(el=>{
+        const original=el.dataset.generatorRuText || el.textContent.trim();
+        if(!el.dataset.generatorRuText) el.dataset.generatorRuText=original;
+        if(texts[original]) el.textContent=en?texts[original]:original;
+      });
     });
 }
 
