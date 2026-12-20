@@ -676,6 +676,7 @@ function applyTranslations() {
             el.textContent = translations[lang][key];
         }
     });
+    document.querySelectorAll('[data-translate-placeholder]').forEach(el => { if(el.dataset.translatePlaceholder==='deleteDataCodePlaceholder'){el.placeholder=lang==='ru'?'Введите код':'Enter code';el.setAttribute('aria-label',lang==='ru'?'Код подтверждения':'Confirmation code');} });
     const featureContainer = document.getElementById('featureButtons');
     featureContainer.innerHTML = '';
     const featureKeys = ['nickname','description','profile','lego','font','sites','ascii','qr','music','colors','mockup','ai', 'ai_video'];
@@ -942,7 +943,7 @@ translateGeneratorSettings();
   if(statSelect){statSelect.value=localStorage.getItem('statistic_turn')==='no'?'no':'yes';if(statSelect.dataset.generatorSettingBound!=='yes'){statSelect.dataset.generatorSettingBound='yes';statSelect.addEventListener('change',()=>{localStorage.setItem('statistic_turn',statSelect.value==='yes'?'yes':'no');syncStatisticToggles();});}syncStatisticToggles();}
   const modal=$('deleteAllDataModal'),code=$('deleteAllDataCode'),error=$('deleteAllDataError'),preview=$('deleteAllDataPreview');
   let deleteConfirmationReady=false;
-  function close(){modal?.classList.remove('show');if(code)code.value='';if(error)error.textContent='';if(preview){preview.style.display='none';preview.innerHTML='';}deleteConfirmationReady=false;const b=$('confirmDeleteAllData');if(b){b.disabled=false;b.textContent='Удалить';}}
+  function close(){modal?.classList.remove('show');if(code)code.value='';if(error)error.textContent='';if(preview){preview.style.display='none';preview.innerHTML='';}deleteConfirmationReady=false;const b=$('confirmDeleteAllData');if(b){b.disabled=false;b.textContent=deleteText('Удалить','Delete');}}
   $('openDeleteAllDataModal')?.addEventListener('click',()=>{modal.classList.add('show');code?.focus();});
   $('cancelDeleteAllData')?.addEventListener('click',close);
   modal?.addEventListener('click',e=>{if(e.target===modal)close();});
@@ -950,26 +951,26 @@ translateGeneratorSettings();
    const button=$('confirmDeleteAllData');
    if(!deleteConfirmationReady){
     const enteredCode=(code?.value||'').trim();
-    if(!enteredCode){error.textContent='Введите код, полученный у администрации.';return;}
+    if(!enteredCode){error.textContent=deleteText('Введите код, полученный у администрации.','Enter the code provided by the administration.');return;}
     const userToken=localStorage.getItem('userToken')||'';
-    if(!userToken){error.textContent='Не найден пользовательский токен. Данные не удалены.';return;}
+    if(!userToken){error.textContent=deleteText('Не найден пользовательский токен. Данные не удалены.','User token not found. No data was deleted.');return;}
     const expectedCode='del_'+userToken+'_datas';
-    if(enteredCode!==expectedCode){error.textContent='Неверный код. Проверьте его и попробуйте снова.';return;}
+    if(enteredCode!==expectedCode){error.textContent=deleteText('Неверный код. Проверьте его и попробуйте снова.','Incorrect code. Check it and try again.');return;}
     const keys=Object.keys(localStorage);
     const groups=[
-      ['Профиль и настройки',keys.filter(k=>/user|lang|theme|setting|view|token|name|avatar|premium/i.test(k))],
-      ['Статистика',keys.filter(k=>/stat|created_|copied_|shared_|usage_|story/i.test(k))],
-      ['История и проекты',keys.filter(k=>/history|project|mockup|media|draft|saved/i.test(k))],
-      ['Остальные данные приложения',keys.filter(k=>!/user|lang|theme|setting|view|token|name|avatar|premium|stat|created_|copied_|shared_|usage_|story|history|project|mockup|media|draft|saved/i.test(k))]
+      [deleteText('Профиль и настройки','Profile and settings'),keys.filter(k=>/user|lang|theme|setting|view|token|name|avatar|premium/i.test(k))],
+      [deleteText('Статистика','Statistics'),keys.filter(k=>/stat|created_|copied_|shared_|usage_|story/i.test(k))],
+      [deleteText('История и проекты','History and projects'),keys.filter(k=>/history|project|mockup|media|draft|saved/i.test(k))],
+      [deleteText('Остальные данные приложения','Other app data'),keys.filter(k=>!/user|lang|theme|setting|view|token|name|avatar|premium|stat|created_|copied_|shared_|usage_|story|history|project|mockup|media|draft|saved/i.test(k))]
     ];
-    preview.innerHTML='<strong>Будут удалены следующие данные:</strong><ul style="margin:10px 0 0 18px;padding:0;line-height:1.55">'+groups.filter(g=>g[1].length).map(g=>'<li>'+g[0]+': '+g[1].length+' записей</li>').join('')+'<li>Файлы и настройки генератора «Мокап» (локальная база данных)</li></ul><p style="margin:10px 0 0;color:#ffb4b4;font-size:13px">Всего: '+keys.length+' записей и сохранённые материалы Мокапа. Действие необратимо.</p>';
-    preview.style.display='block';deleteConfirmationReady=true;button.textContent='Подтвердить удаление';error.textContent='Проверьте перечень и нажмите «Подтвердить удаление».';return;
+    preview.innerHTML='<strong>'+deleteText('Будут удалены следующие данные:','The following data will be deleted:')+'</strong><ul style="margin:10px 0 0 18px;padding:0;line-height:1.55">'+groups.filter(g=>g[1].length).map(g=>'<li>'+g[0]+': '+g[1].length+' записей</li>').join('')+'<li>'+deleteText('Файлы и настройки генератора «Мокап» (локальная база данных)','Mockup generator files and settings (local database)')+'</li></ul><p style="margin:10px 0 0;color:#ffb4b4;font-size:13px">'+deleteText('Всего: ','Total: ')+keys.length+deleteText(' записей и сохранённые материалы Мокапа. Действие необратимо.',' entries and saved Mockup materials. This action cannot be undone.')+'</p>';
+    preview.style.display='block';deleteConfirmationReady=true;button.textContent=deleteText('Подтвердить удаление','Confirm deletion');error.textContent=deleteText('Проверьте перечень и нажмите «Подтвердить удаление».','Review the list and click “Confirm deletion”.');return;
    }
    const finishDelete=()=>{localStorage.clear();window.location.replace('index.html');};
    try{
-    if(window.indexedDB){const request=window.indexedDB.deleteDatabase('mockup-studio-media-v1');request.onsuccess=finishDelete;request.onerror=()=>{error.textContent='Не удалось удалить базу сохранённых материалов. Повторите попытку.';};request.onblocked=()=>{error.textContent='Закройте другие открытые окна генератора «Мокап» и повторите удаление.';};}
+    if(window.indexedDB){const request=window.indexedDB.deleteDatabase('mockup-studio-media-v1');request.onsuccess=finishDelete;request.onerror=()=>{error.textContent=deleteText('Не удалось удалить базу сохранённых материалов. Повторите попытку.','Could not delete the saved materials database. Please try again.');};request.onblocked=()=>{error.textContent=deleteText('Закройте другие открытые окна генератора «Мокап» и повторите удаление.','Close other open Mockup generator windows and try again.');};}
     else finishDelete();
-   }catch(e){error.textContent='Не удалось удалить локальные данные. Попробуйте ещё раз.';}
+   }catch(e){error.textContent=deleteText('Не удалось удалить локальные данные. Попробуйте ещё раз.','Could not delete local data. Please try again.');}
   });
  };
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
