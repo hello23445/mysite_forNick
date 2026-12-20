@@ -105,7 +105,14 @@
         .key {
             width: 8%; height: 18px; background: #333; border: 1px solid #222; border-radius: 2px; flex-shrink: 0;
         }
-    </style>
+    
+/* Keep custom HEX fields inside the color palette on narrow screens. */
+#colorPalette,#mockupBackgroundPalette{min-width:0;max-width:100%;}
+#colorPalette .flex.items-center.gap-2,#mockupBackgroundPalette .flex.items-center.gap-2{min-width:0;max-width:100%;flex-wrap:wrap;}
+#customColorPicker,#mockupBackgroundColorPicker{flex:0 0 28px;}
+#colorPalette input[type="text"],#mockupBackgroundPalette input[type="text"]{box-sizing:border-box;width:64px;min-width:0;max-width:100%;flex:0 1 64px;}
+@media(max-width:380px){#colorPalette input[type="text"],#mockupBackgroundPalette input[type="text"]{width:58px;flex-basis:58px;padding-left:5px;padding-right:5px;}}
+</style>
 </head>
 <body class="min-h-screen flex flex-col">
 
