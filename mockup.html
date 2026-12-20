@@ -107,7 +107,8 @@
         }
     
 /* Keep custom HEX fields inside the color palette on narrow screens. */
-#colorPalette,#mockupBackgroundPalette{min-width:0;max-width:100%;}
+#colorPalette,#mockupBackgroundPalette{min-width:0;max-width:100%;align-items:flex-start;}
+#colorPalette .flex.items-center.gap-2,#mockupBackgroundPalette .flex.items-center.gap-2{flex-basis:100%;width:100%;}
 #colorPalette .flex.items-center.gap-2,#mockupBackgroundPalette .flex.items-center.gap-2{min-width:0;max-width:100%;flex-wrap:wrap;}
 #customColorPicker,#mockupBackgroundColorPicker{flex:0 0 28px;}
 #colorPalette input[type="text"],#mockupBackgroundPalette input[type="text"]{box-sizing:border-box;width:64px;min-width:0;max-width:100%;flex:0 1 64px;}
@@ -685,6 +686,9 @@
                 more.setAttribute('aria-expanded', expanded ? 'false' : 'true');
                 more.textContent = expanded ? (document.documentElement.lang === 'ru' ? 'Ещё' : 'More') : (document.documentElement.lang === 'ru' ? 'Свернуть' : 'Show less');
             });
+            // Keep the "More" control on a dedicated row below all color swatches.
+            more.style.flexBasis = '100%';
+            more.style.width = 'fit-content';
             palette.insertBefore(more, customControls);
         }
         addMockupPaletteMoreButton(document.getElementById('colorPalette'), 'button[data-mockup-color]', customColorContainer);
