@@ -865,7 +865,8 @@ function initTokenButton(btnId) {
 }
 
 function translateGeneratorSettings(){
-    const en = lang === 'en';
+    const currentLanguage = localStorage.getItem('lang') || lang;
+    const en = currentLanguage === 'en';
     const roots = [document.getElementById('generatorSettingsCard'), document.getElementById('dataSavingSettings')].filter(Boolean);
     if (!roots.length) return;
     const labels = {
@@ -913,6 +914,7 @@ function translateGeneratorSettings(){
         if(texts[original]) el.textContent=en?texts[original]:original;
       });
     });
+    translateGeneratorSettings();
 }
 
 applyTranslations();
