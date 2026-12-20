@@ -823,6 +823,9 @@
     }
     [palette, backgroundPalette].forEach(function (colorPalette, paletteIndex) {
       if (!colorPalette || colorPalette.dataset.siteMoreReady) return;
+      // qr.html уже содержит штатную кнопку «Еще» для этой палитры.
+      // Не создаём вторую кнопку поверх существующей.
+      if (colorPalette.id && document.querySelector('.qr-more-colors[data-palette-target="' + colorPalette.id + '"]')) return;
       colorPalette.dataset.siteMoreReady = '1';
       addStyle(
         '#colorPalette,#backgroundColorPalette{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:100%;max-height:none;overflow:visible}' +
