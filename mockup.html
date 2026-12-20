@@ -1155,7 +1155,9 @@
         }
         syncMockupPreviewAudioPlayback();
     }
+    let mockupPreviewPlaybackToken = 0;
     function syncMockupPreviewAudioPlayback() {
+        const playbackToken = ++mockupPreviewPlaybackToken;
         if (!mockupPreviewAudio) return;
         if (!screenVideo || screenVideo.paused || screenVideo.ended) {
             mockupPreviewAudio.pause();
@@ -1165,7 +1167,13 @@
         if (Number.isFinite(screenVideo.currentTime) && Number.isFinite(mockupPreviewAudio.duration) && Math.abs(mockupPreviewAudio.currentTime - screenVideo.currentTime) > 0.4) {
             try { mockupPreviewAudio.currentTime = Math.min(screenVideo.currentTime, mockupPreviewAudio.duration); } catch (e) {}
         }
-        mockupPreviewAudio.play().catch(error => {
+        // A pending play() can resolve after the video has already been paused.
+        // Re-check the video state after the browser finishes starting the audio.
+        mockupPreviewAudio.play().then(() => {
+            if (playbackToken !== mockupPreviewPlaybackToken || !screenVideo || screenVideo.paused || screenVideo.ended) {
+                mockupPreviewAudio?.pause();
+            }
+        }).catch(error => {
             console.warn('Selected mockup audio preview could not start:', error);
         });
     }
